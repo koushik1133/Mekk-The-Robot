@@ -5,11 +5,10 @@ audio:
 exec:
   piper_path: "./tools/piper/piper.exe"
   ffmpeg_path: "./tools/ffmpeg/ffmpeg.exe"
-  # On Pi you can leave these blank to use PATH:
-  # piper_path: ""
-  # ffmpeg_path: ""
+
 tts:
   voice_model: "./tools/piper/models/en_US-lessac-medium.onnx"
+  
 stt:
   model_size: "base.en"
   compute_type: "int8"
