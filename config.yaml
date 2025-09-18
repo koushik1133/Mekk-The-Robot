@@ -1,6 +1,7 @@
 audio:
-  input_device: default
-  output_device: default
+  input_device: 41
+  output_device: 8
+  samplerate: 44100
 
 exec:
   piper_path: "./tools/piper/piper.exe"
@@ -12,3 +13,4 @@ tts:
 stt:
   model_size: "base.en"
   compute_type: "int8"
+  device: "cpu"
