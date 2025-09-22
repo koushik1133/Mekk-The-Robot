@@ -1,0 +1,8 @@
+Dependencies:
+
+        1) Python Packages: 
+                a) gpiozero : For motor control
+                   command : pip install gpiozero
+
+        2) Models:
+                a) 
