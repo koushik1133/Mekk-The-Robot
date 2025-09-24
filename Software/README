@@ -1,8 +1,43 @@
-Dependencies:
+<H1> Environment SetUp (the following septup is for Linux OS): </H1>
+<ul>
+        <li>Python :
+                <ol>
+                        <li>interpreter: Python3</li>
+                        <li>
+                                <p>Virtual environment (for isolated environment creation): Python3-venv </p>
+                                <p> To create :
+                                <pre><code>python3 -m venv path/[name-environment]</code></pre>
+                                </p>
+                                <p> Activate:
+                                <pre><code>source path/[name-environment]/bin/activate</code></pre>
+                                </p>
+                        </li>
+                        <li>package manager : pip</li>
+                        <li>Command :
+                                <pre><code> sudo apt install Python3 Python3-venv Python3-pip -y</code></pre>
+                        </li>
+                </ol>
+        </li>
 
-        1) Python Packages: 
-                a) gpiozero : For motor control
-                   command : pip install gpiozero
-
-        2) Models:
-                a) 
+        <li>AI models :
+                <ol>
+                        <li>
+                                Decision model (just install Ollama then specify the model when querying)
+                                <ol>
+                                        <li>Model: tinyllama from Ollama</li>
+                                        <li>Command:
+                                                <pre><code>curl -fsSL https://ollama.com/install.sh | sh</code></pre>
+                                        </li>
+                                </ol>
+                        </li>
+                </ol>
+        </li>
+        <li>Python packages :
+                <ol>
+                        <li>gipozero (for motor control)</li>
+                        <li>
+                                <pre><code>pip3 install gpiozero</code></pre>
+                        </li>
+                </ol>
+        </li>
+</ul>
