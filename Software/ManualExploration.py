@@ -1,60 +1,35 @@
 from gpiozero import Motor
-import curses 
+import curses
+from time import sleep
+#ENA: 4 ENB: 1
+# Combine left motors as one unit
+left_motor = Motor(forward=17, backward=27)
+# Combine right motors as one unit
+right_motor = Motor(forward=23, backward=24)
 
-
-# GPIO pins need to be determined used 0 as default
-front_left = Motor(forward=0, backward=0, pwm=True)
-front_right = Motor(forward=0, backward=0, pwm=True)
-back_left = Motor(forward=0, backward=0, pwm=True)
-back_right = Motor(forward=0, backward=0, pwm=True)
-
-speed = 0.6
+speed = 1
 
 def stop():
-    front_left.stop()
-    front_right.stop()
-    back_left.stop()
-    back_right.stop()
+    left_motor.stop()
+    right_motor.stop()
 
 def move_forward():
-    front_left.forward(speed)
-    front_right.forward(speed)
-    back_left.forward(speed)
-    back_right.forward(speed)
+    left_motor.forward(speed)
+    right_motor.forward(speed)
 
 def move_backward():
-    front_left.backward(speed)
-    front_right.backward(speed)
-    back_left.backward(speed)
-    back_right.backward(speed)
+    left_motor.backward(speed)
+    right_motor.backward(speed)
 
 def move_left():
-    front_left.backward(speed)
-    back_left.backward(speed)
-    front_right.forward(speed)
-    back_right.forward(speed)
+    # Left side backward, right side forward = turn left
+    left_motor.backward(speed)
+    right_motor.forward(speed)
 
 def move_right():
-    front_left.forward(speed)
-    back_left.forward(speed)
-    front_right.backward(speed)
-    back_right.backward(speed)
-
-# Keyboard listener
-def on_press(key):
-    try:
-        if key.char == 'f':
-            move_forward()
-        elif key.char == 'b':
-            move_backward()
-        elif key.char == 'l':
-            move_left()
-        elif key.char == 'r':
-            move_right()
-        elif key.char == 'q':
-            stop()
-    except AttributeError:
-        print("selct from the available commands (f/b/l/r/q)")
+    # Left side forward, right side backward = turn right
+    left_motor.forward(speed)
+    right_motor.backward(speed)
 
 def main(stdscr):
     curses.cbreak()
@@ -63,7 +38,27 @@ def main(stdscr):
 
     while True:
         key = stdscr.getch()
-        on_press(key=key)
+
+        if key == ord('f'):
+            move_forward()
+            sleep(0.5)
+            stop()
+        elif key == ord('b'):
+            move_backward()
+            sleep(0.5)
+            stop()
+        elif key == ord('l'):
+            move_left()
+            sleep(0.5)
+            stop()
+        elif key == ord('r'):
+            move_right()
+            sleep(0.5)
+            stop()
+        elif key == ord('q'):
+            stop()
+            break
+        else:
+            sleep(0.05)
 
 curses.wrapper(main)
-
