@@ -1,14 +1,14 @@
 from gpiozero import Motor
-from pynput import keyboard
+import curses 
 
 
 # GPIO pins need to be determined used 0 as default
-front_left = Motor(forward=0, backward=0)
-front_right = Motor(forward=0, backward=0)
-back_left = Motor(forward=0, backward=0)
-back_right = Motor(forward=0, backward=0)
+front_left = Motor(forward=0, backward=0, pwm=True)
+front_right = Motor(forward=0, backward=0, pwm=True)
+back_left = Motor(forward=0, backward=0, pwm=True)
+back_right = Motor(forward=0, backward=0, pwm=True)
 
-speed = 1
+speed = 0.6
 
 def stop():
     front_left.stop()
@@ -51,14 +51,19 @@ def on_press(key):
             move_left()
         elif key.char == 'r':
             move_right()
+        elif key.char == 'q':
+            stop()
     except AttributeError:
-        pass
+        print("selct from the available commands (f/b/l/r/q)")
 
-def on_release(key):
-    stop()
-    if key == keyboard.Key.esc:
-        pass
+def main(stdscr):
+    curses.cbreak()
+    stdscr.nodelay(True)
+    stdscr.addstr(0, 0, "Use f/b/l/r to move, q to quit.")
 
-with keyboard.Listener(on_press=on_press, on_release=on_release) as listener:
-    print("Use f/b/r/l to move, ESC to quit.")
-    listener.join()
+    while True:
+        key = stdscr.getch()
+        on_press(key=key)
+
+curses.wrapper(main)
+
