@@ -8,3 +8,40 @@ function Interaction(){
 	)
 }
 export default Interaction;
+
+function DisplayHeader(){
+
+	return (
+		<>
+		</>
+	)
+}
+
+function DisplayLiveCamera(){
+	return (
+		<>
+		</>
+	)
+}
+
+function DisplayLiveFeed(){
+	return (
+		<>
+		</>
+	)
+}
+
+function DisplayInstruction(){
+
+	return (
+		<>
+		</>
+	)
+}
+
+function DisplayConnectDisconnect(){
+	return (
+		<>
+		</>
+	)
+}
