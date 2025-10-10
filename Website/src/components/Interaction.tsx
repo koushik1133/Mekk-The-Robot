@@ -40,18 +40,28 @@ function DisplayHeader(){
 function InteractionBody(){
 
 	return (
-		<div className="interaction-body-container flex p-5 sm:px-10 2xl:px-40">
+		<div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
 
-			<div className="live-camera-container flex flex-[2.3] border-1 shadow-md rounded-xl">
-				<DisplayLiveCamera/>
+			<div className="live-camera-feed-container flex flex-row">
+				<div className="live-camera-container flex flex-[2.3] border-1 shadow-md rounded-xl">
+					<DisplayLiveCamera/>
+				</div>
+				<div className="p-3"/>
+				<div className="live-feed-nearest-object-command-bar-container flex flex-col flex-1 
+								border-1 shadow-md rounded-xl p-4">
+					<DisplayLiveFeed/>
+					<DisplayNearestObject/>
+					<div className="p-2"/>
+					<DisplayCommandBar/>
+				</div>
 			</div>
 			<div className="p-3"/>
-			<div className="live-feed-nearest-object-command-bar-container flex flex-col flex-1 
-							border-1 shadow-md rounded-xl p-4">
-				<DisplayLiveFeed/>
-				<DisplayNearestObject/>
-				<div className="p-2"/>
-				<DisplayCommandBar/>
+			<div className="instructions-container">
+				<DisplayInstruction/>
+			</div>
+			<div className="p-5"/>
+			<div className="connect-disconnect-container">
+				<DisplayConnectDisconnect/>
 			</div>
 		</div>
 	)
@@ -62,7 +72,7 @@ function DisplayLiveCamera(){
 	let liveStatus = false;
 
 	return (
-		<div className="live-camera-main-container relative flex w-full h-[500px] justify-center items-center">
+		<div className="live-camera-main-container relative flex w-full h-[600px] justify-center items-center">
 			<div className={`live-status-container absolute top-[10px] right-[10px] border-1 
 							py-3 px-8 rounded-xl text-white
 							${liveStatus ?
@@ -162,14 +172,48 @@ function DisplayCommandBar(){
 function DisplayInstruction(){
 
 	return (
-		<>
-		</>
+		<div className="instructions-main-container shadow-md p-3 border-1
+						rounded-md">
+			<p className="whitespace-pre text-xl">
+				{`Movement keys:\nW - forward, A - left, D- right, S - backward`}
+			</p>
+		</div>
 	)
 }
 
 function DisplayConnectDisconnect(){
+
+	enum ConnectionStrength {
+
+		Weak,
+		Moderate,
+		Strong
+	}
+
+	const connectionColor = [
+		"#fc030b", 
+		"#fcb103", 
+		"#03fc52"
+	];
+
+	const currentConnection: number = ConnectionStrength.Strong;
+
 	return (
-		<>
-		</>
+		<div className="connect-disconnect-main-container flex relative">
+			<div className="connection-strength-container flex flex-row text-xl">
+				<p className="whitespace-pre">
+					{`Connection : `}
+				</p>
+				<p style={{color: connectionColor[currentConnection]}}>
+					{ConnectionStrength[currentConnection]}
+				</p>
+			</div>
+			<button className="absolute right-0 border-1 bg-[#D50000] text-white
+							   p-2 text-xl rounded-md cursor-pointer top-0
+							   hover:bg-white hover:text-[#D50000] transition
+							   duration-200 ease-in-out px-5 shadow-md">
+				Disconnect
+			</button>
+		</div>
 	)
 }
