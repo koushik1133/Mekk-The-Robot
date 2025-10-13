@@ -1,0 +1,219 @@
+import React from "react";
+import SRLogo from '../assets/logo/SimpleRobotLogo.svg'
+import { useNavigate } from "react-router-dom";
+
+function Interaction(){
+
+	return (
+		<>
+			<DisplayHeader/>
+			<InteractionBody/>
+		</>
+	)
+}
+export default Interaction;
+
+function DisplayHeader(){
+
+	let navigation = useNavigate();
+
+	return (
+		<>
+			<div className="header-container flex items-center justify-center border-b-1 shadow-md">
+				<div className="logo-container cursor-pointer">
+					<img
+						className="w-[100px] "
+						src={SRLogo}
+						alt="SimpleRobotLogo"
+						onClick={() => navigation("/home")}>
+					</img>
+				</div>
+				<div className="p-5"/>
+				<p className="text-3xl">
+					Simple Robot
+				</p>
+			</div>
+		</>
+	)
+}
+
+function InteractionBody(){
+
+	return (
+		<div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
+
+			<div className="live-camera-feed-container flex flex-row">
+				<div className="live-camera-container flex flex-[2.3] border-1 shadow-md rounded-xl">
+					<DisplayLiveCamera/>
+				</div>
+				<div className="p-3"/>
+				<div className="live-feed-nearest-object-command-bar-container flex flex-col flex-1 
+								border-1 shadow-md rounded-xl p-4">
+					<DisplayLiveFeed/>
+					<DisplayNearestObject/>
+					<div className="p-2"/>
+					<DisplayCommandBar/>
+				</div>
+			</div>
+			<div className="p-3"/>
+			<div className="instructions-container">
+				<DisplayInstruction/>
+			</div>
+			<div className="p-5"/>
+			<div className="connect-disconnect-container">
+				<DisplayConnectDisconnect/>
+			</div>
+		</div>
+	)
+}
+
+function DisplayLiveCamera(){
+	
+	let liveStatus = false;
+
+	return (
+		<div className="live-camera-main-container relative flex w-full h-[600px] justify-center items-center">
+			<div className={`live-status-container absolute top-[10px] right-[10px] border-1 
+							py-3 px-8 rounded-xl text-white
+							${liveStatus ?
+							"bg-[#D50000]"
+							:
+							"bg-[#2e2e2e]"}`}>
+				<p>
+					LIVE
+				</p>
+			</div>
+			<div className={`"connection-message-container flex"
+							 ${liveStatus ?
+								"hidden"
+								:
+								""
+							 }`}>
+				<p className="text-3xl text-center">
+					Cannot Establish Camera Connection
+				</p>
+			</div>
+			
+		</div>
+	)
+}
+
+function DisplayLiveFeed(){
+
+	let commands = [
+		"11:39 a.m. - Moving forward on command", 
+		"11:40 a.m. - Observing boxes", 
+		"11:41 a.m. - Turning left on command",
+		"11:42 a.m. - Observing coffee table",
+		"11:43 a.m. - Moving right on command",
+		"11:44 a.m. - Adjusting position to avoid obstruction",
+		"11:45 a.m. - Scanning the area for obstacles",
+		"11:46 a.m. - Analyzing chair placement",
+		"11:47 a.m. - Turning around to face the wall",
+		"11:48 a.m. - Checking for object movement in the area",
+		"11:49 a.m. - Moving forward 2 meters",
+		"11:50 a.m. - Adjusting sensor angle",
+		"11:51 a.m. - Performing environment scan",
+		"11:52 a.m. - Confirming path is clear",
+		"11:53 a.m. - Moving left towards corner",
+		"11:54 a.m. - Turning 90 degrees to the right",
+		"11:55 a.m. - Stopping to analyze surrounding objects",
+		"11:56 a.m. - Starting slow movement for careful observation",
+		"11:57 a.m. - Running diagnostics on the wheel motors",
+		"11:58 a.m. - Checking for changes in floor texture",
+		"11:59 a.m. - Communicating with central system for updates",
+		"12:00 p.m. - Preparing for task switch",
+		"12:01 p.m. - Scanning for new task instructions",
+		"12:02 p.m. - Adjusting speed for upcoming turn",
+		"12:03 p.m. - Navigating towards new destination",
+		"12:04 p.m. - Confirming movement accuracy",
+		"12:05 p.m. - Beginning high-speed traversal",
+		"12:06 p.m. - Monitoring surrounding environment closely",
+		"12:07 p.m. - Preparing for emergency stop protocol",
+		"12:08 p.m. - Locating nearest obstacle",
+		"12:09 p.m. - Recalculating route based on new input",
+		"12:10 p.m. - Preparing for precision turn",
+		"12:11 p.m. - Activating motion sensors",
+		"12:12 p.m. - Performing quick scan for unexpected hazards",
+		"12:13 p.m. - Completing task A, moving to task B",
+		"12:14 p.m. - Confirming task completion and proceeding to next step"
+	];
+
+	return (
+		<div className="live-feed-main-container flex flex-3 flex-col border-1 rounded-tl-md p-2
+						rounded-tr-md overflow-auto">
+			<div className="live-feed-text h-[20px]">
+				{commands.map((text: string, index: number) => (
+				<p key={index}>{text}</p>
+				))}
+			</div>
+		</div>
+	)
+}
+
+function DisplayNearestObject(){
+
+	return (
+		<div className="nearest-object-main-container flex flex-[0.6] border-b border-x rounded-bl-md
+						rounded-br-md px-3 items-center justify-center text-xl shadow-md">
+			<p>Nearest Object: Coffee table - 2m</p>
+		</div>
+	)
+}
+
+function DisplayCommandBar(){
+	return (
+		<div className="command-bar-main-container flex flex-1 border-1 rounded-md px-3 items-center">
+			<p>Lorum Ipsum</p>
+		</div>
+	)
+}
+
+function DisplayInstruction(){
+
+	return (
+		<div className="instructions-main-container shadow-md p-3 border-1
+						rounded-md">
+			<p className="whitespace-pre text-xl">
+				{`Movement keys:\nW - forward, A - left, D- right, S - backward`}
+			</p>
+		</div>
+	)
+}
+
+function DisplayConnectDisconnect(){
+
+	enum ConnectionStrength {
+
+		Weak,
+		Moderate,
+		Strong
+	}
+
+	const connectionColor = [
+		"#fc030b", 
+		"#fcb103", 
+		"#03fc52"
+	];
+
+	const currentConnection: number = ConnectionStrength.Strong;
+
+	return (
+		<div className="connect-disconnect-main-container flex relative">
+			<div className="connection-strength-container flex flex-row text-xl">
+				<p className="whitespace-pre">
+					{`Connection : `}
+				</p>
+				<p style={{color: connectionColor[currentConnection]}}>
+					{ConnectionStrength[currentConnection]}
+				</p>
+			</div>
+			<button className="absolute right-0 border-1 bg-[#D50000] text-white
+							   p-2 text-xl rounded-md cursor-pointer top-0
+							   hover:bg-white hover:text-[#D50000] transition
+							   duration-200 ease-in-out px-5 shadow-md">
+				Disconnect
+			</button>
+		</div>
+	)
+}
