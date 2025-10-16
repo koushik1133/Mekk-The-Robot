@@ -17,9 +17,12 @@ const Home: React.FC = () => {
 					</img> 
 				</span><span>Simple Robot</span>
 				</div>
-        <a href="#" className="text-blue-600 font-medium hover:underline transition"> 
-          Login
-        </a>
+        <button
+            onClick={() => navigate("/login")}
+            className="px-6 py-2 mb-4 bg-black text-white rounded-lg hover:bg-gray-800 transition"
+          >
+            Login 
+          </button>
       </header>
 
       <main className="flex flex-col items-center">
