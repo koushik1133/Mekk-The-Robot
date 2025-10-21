@@ -7,7 +7,7 @@ const Login: React.FC = () => {
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!name || !password) {
@@ -15,12 +15,31 @@ const Login: React.FC = () => {
       return;
     }
 
-    if (password === "password") {
-      setError("");
-      alert(`Welcome, ${name}!`);
-      navigate("/interaction"); // go to interaction page
-    } else {
-      setError("Incorrect password for robot");
+    try {
+      const response = await fetch("http://localhost:5000/api/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name, password }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setError("");
+        alert(`Welcome, ${name}!`);
+
+        // Pass stream URL to the next page via state
+        navigate("/interaction", {
+          state: { streamUrl: data.streamUrl, name },
+        });
+      } else {
+        setError(data.message || "Login failed");
+      }
+    } catch (error) {
+      console.error("Error during login:", error);
+      setError("Unable to connect to server");
     }
   };
 
@@ -57,7 +76,6 @@ const Login: React.FC = () => {
           className="bg-blue-600 hover:bg-blue-700 text-white rounded py-2 transition"
         >
           Login
-          {/* It should SSH and connect to the robot. */}
         </button>
       </form>
     </div>
