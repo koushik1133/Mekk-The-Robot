@@ -1,13 +1,21 @@
-import React from "react";
+import React, { useState } from "react";
 import SRLogo from '../assets/logo/SimpleRobotLogo.svg'
 import { useNavigate } from "react-router-dom";
 
+type CommandBarData = {
+	textCommand : string;
+};
+
 function Interaction(){
+
+	const [userCommand, setUserCommand] = useState<CommandBarData>({
+		textCommand: "Type your commands here",
+	});
 
 	return (
 		<>
 			<DisplayHeader/>
-			<InteractionBody/>
+			<InteractionBody userCommand={userCommand} setUserCommand={setUserCommand}/>
 		</>
 	)
 }
@@ -37,8 +45,13 @@ function DisplayHeader(){
 	)
 }
 
-function InteractionBody(){
+type InteractionBodyProps = {
+	userCommand: CommandBarData;
+	setUserCommand: React.Dispatch<React.SetStateAction<CommandBarData>>;
+};
 
+function InteractionBody({userCommand, setUserCommand} : InteractionBodyProps){
+	
 	return (
 		<div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
 
@@ -52,7 +65,7 @@ function InteractionBody(){
 					<DisplayLiveFeed/>
 					<DisplayNearestObject/>
 					<div className="p-2"/>
-					<DisplayCommandBar/>
+					<DisplayCommandBar userCommand={userCommand} setUserCommand={setUserCommand}/>
 				</div>
 			</div>
 			<div className="p-3"/>
@@ -161,11 +174,32 @@ function DisplayNearestObject(){
 	)
 }
 
-function DisplayCommandBar(){
+type DisplayCommandBarProps = {
+	userCommand: CommandBarData;
+	setUserCommand: React.Dispatch<React.SetStateAction<CommandBarData>>;
+}
+
+function DisplayCommandBar({userCommand, setUserCommand}: DisplayCommandBarProps){
+
+	const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+		setUserCommand({
+			textCommand: e.target.value,
+		})
+		// debug
+		console.log(e.target.value);
+	}
+
 	return (
-		<div className="command-bar-main-container flex flex-1 border-1 rounded-md px-3 items-center">
-			<p>Lorum Ipsum</p>
+		<div className="command-bar-main-container flex flex-1 border-1 rounded-md">
+			<textarea className="bg-white px-2 w-full rounded-md m-1 p-2"
+				name="textCommand"
+				value={userCommand.textCommand}
+				placeholder="Type your resume name here"
+				onChange={handleChange}
+				required>
+			</textarea>
 		</div>
+		
 	)
 }
 
