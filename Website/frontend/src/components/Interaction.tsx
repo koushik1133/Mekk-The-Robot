@@ -161,7 +161,7 @@ function DisplayLiveCamera() {
       <div className="robot-movement-commands-container absolute bottom-[10px] left-[10px] flex-col
                       text-white bg-[#2e2e2e] text-3xl p-2 items-center flex rounded-xl shadow-md">
           <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
-                             transition duration-100 cursor-pointer shadow-md
+                             transition duration-100 cursor-pointer shadow-md h-[50px]
                              ${isPressedW ?
                              "scale-95 transform -translate-y-1"
                              :
@@ -174,7 +174,7 @@ function DisplayLiveCamera() {
           </button>
           <div className="left-right-buttons-container flex-row flex">
             <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
-                              transition duration-100 cursor-pointer shadow-md
+                              transition duration-100 cursor-pointer shadow-md h-[50px]
                               ${isPressedA ?
                               "scale-95 transform -translate-x-1"
                               :
@@ -187,7 +187,7 @@ function DisplayLiveCamera() {
             </button>
             <div className="w-[50px]"/>
             <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
-                              transition duration-100 cursor-pointer shadow-md
+                              transition duration-100 cursor-pointer shadow-md h-[50px]
                               ${isPressedD ?
                               "scale-95 transform translate-x-1"
                               :
@@ -200,7 +200,7 @@ function DisplayLiveCamera() {
             </button>
           </div>
           <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
-                             transition duration-100 cursor-pointer shadow-md
+                             transition duration-100 cursor-pointer shadow-md h-[50px]
                              ${isPressedS ?
                              "scale-95 transform translate-y-1"
                              :

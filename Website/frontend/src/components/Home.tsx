@@ -9,13 +9,14 @@ const Home: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-100 text-gray-900 font-sans">
       <header className="flex justify-between items-center px-8 py-4 bg-white shadow-md sticky top-0 z-50">
-        <div className="header-container flex items-center justify-center border-b-1 shadow-md">
+        <div className="header-container flex items-center justify-center border-b-1 shadow-md p-1">
 				<span className="logo-container cursor-pointer">
 					<img
 						className="w-[100px] center "
 						src={robotImg}>
 					</img> 
-				</span><span>Simple Robot</span>
+				</span>
+        <span className="px-2">Simple Robot</span>
 				</div>
         <button
             onClick={() => navigate("/login")}
