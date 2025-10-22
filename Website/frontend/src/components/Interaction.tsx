@@ -17,42 +17,42 @@ function Interaction() {
 
   const [robotLog, setRobotLog] = useState<LiveFeedData>({
     textLog: [
-      "11:39 a.m. - Moving forward on command",
-      "11:40 a.m. - Observing boxes",
-      "11:41 a.m. - Turning left on command",
-      "11:42 a.m. - Observing coffee table",
-      "11:43 a.m. - Moving right on command",
-      "11:44 a.m. - Adjusting position to avoid obstruction",
-      "11:45 a.m. - Scanning the area for obstacles",
-      "11:46 a.m. - Analyzing chair placement",
-      "11:47 a.m. - Turning around to face the wall",
-      "11:48 a.m. - Checking for object movement in the area",
-      "11:49 a.m. - Moving forward 2 meters",
-      "11:50 a.m. - Adjusting sensor angle",
-      "11:51 a.m. - Performing environment scan",
-      "11:52 a.m. - Confirming path is clear",
-      "11:53 a.m. - Moving left towards corner",
-      "11:54 a.m. - Turning 90 degrees to the right",
-      "11:55 a.m. - Stopping to analyze surrounding objects",
-      "11:56 a.m. - Starting slow movement for careful observation",
-      "11:57 a.m. - Running diagnostics on the wheel motors",
-      "11:58 a.m. - Checking for changes in floor texture",
-      "11:59 a.m. - Communicating with central system for updates",
-      "12:00 p.m. - Preparing for task switch",
-      "12:01 p.m. - Scanning for new task instructions",
-      "12:02 p.m. - Adjusting speed for upcoming turn",
-      "12:03 p.m. - Navigating towards new destination",
-      "12:04 p.m. - Confirming movement accuracy",
-      "12:05 p.m. - Beginning high-speed traversal",
-      "12:06 p.m. - Monitoring surrounding environment closely",
-      "12:07 p.m. - Preparing for emergency stop protocol",
-      "12:08 p.m. - Locating nearest obstacle",
-      "12:09 p.m. - Recalculating route based on new input",
-      "12:10 p.m. - Preparing for precision turn",
-      "12:11 p.m. - Activating motion sensors",
-      "12:12 p.m. - Performing quick scan for unexpected hazards",
-      "12:13 p.m. - Completing task A, moving to task B",
-      "12:14 p.m. - Confirming task completion and proceeding to next step",
+      "06:39:00 AM - Moving forward on command",
+      "06:40:00 AM - Observing boxes",
+      "06:41:00 AM - Turning left on command",
+      "06:42:00 AM - Observing coffee table",
+      "06:43:00 AM - Moving right on command",
+      "06:44:00 AM - Adjusting position to avoid obstruction",
+      "06:45:00 AM - Scanning the area for obstacles",
+      "06:46:00 AM - Analyzing chair placement",
+      "06:47:00 AM - Turning around to face the wall",
+      "06:48:00 AM - Checking for object movement in the area",
+      "06:49:00 AM - Moving forward 2 meters",
+      "06:50:00 AM - Adjusting sensor angle",
+      "06:51:00 AM - Performing environment scan",
+      "06:52:00 AM - Confirming path is clear",
+      "06:53:00 AM - Moving left towards corner",
+      "06:54:00 AM - Turning 90 degrees to the right",
+      "06:55:00 AM - Stopping to analyze surrounding objects",
+      "06:56:00 AM - Starting slow movement for careful observation",
+      "06:57:00 AM - Running diagnostics on the wheel motors",
+      "06:58:00 AM - Checking for changes in floor texture",
+      "06:59:00 AM - Communicating with central system for updates",
+      "07:00:00 AM - Preparing for task switch",
+      "07:01:00 AM - Scanning for new task instructions",
+      "07:02:00 AM - Adjusting speed for upcoming turn",
+      "07:03:00 AM - Navigating towards new destination",
+      "07:04:00 AM - Confirming movement accuracy",
+      "07:05:00 AM - Beginning high-speed traversal",
+      "07:06:00 AM - Monitoring surrounding environment closely",
+      "07:07:00 AM - Preparing for emergency stop protocol",
+      "07:08:00 AM - Locating nearest obstacle",
+      "07:09:00 AM - Recalculating route based on new input",
+      "07:10:00 AM - Preparing for precision turn",
+      "07:11:00 AM - Activating motion sensors",
+      "07:12:00 AM - Performing quick scan for unexpected hazards",
+      "07:13:00 AM - Completing task A, moving to task B",
+      "07:14:00 AM - Confirming task completion and proceeding to next step"
     ],
   });
 
@@ -95,11 +95,14 @@ type InteractionBodyProps = {
 };
 
 function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }: InteractionBodyProps) {
+
+  const [isTextAreaFocus, setIsTextAreaFocus] = useState<boolean>(false);
+
   return (
     <div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
       <div className="live-camera-feed-container flex flex-row">
         <div className="live-camera-container flex flex-[2.3] border-1 shadow-md rounded-xl">
-          <DisplayLiveCamera />
+          <DisplayLiveCamera isTextAreaFocus={isTextAreaFocus}/>
         </div>
         <div className="p-3" />
         <div
@@ -109,7 +112,8 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
           <DisplayLiveFeed robotLog={robotLog}/>
           <DisplayNearestObject />
           <div className="p-2" />
-          <DisplayCommandBar userCommand={userCommand} setUserCommand={setUserCommand} setRobotLog={setRobotLog} />
+          <DisplayCommandBar userCommand={userCommand} setUserCommand={setUserCommand} setRobotLog={setRobotLog} 
+                             setIsTextAreaFocus={setIsTextAreaFocus}/>
         </div>
       </div>
       <div className="p-3" />
@@ -120,7 +124,11 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
   );
 }
 
-function DisplayLiveCamera() {
+type DisplayLiveCameraProps = {
+  isTextAreaFocus: boolean;
+}
+
+function DisplayLiveCamera({ isTextAreaFocus }: DisplayLiveCameraProps) {
 
   const liveStatus = false; // For demo, set to true to show the button and live indicator
   const streamUrl = "http://raspberrypi.local:8889";
@@ -210,6 +218,8 @@ function DisplayLiveCamera() {
 
   useEffect(() => {
 
+    if (isTextAreaFocus) return;
+
     const handleKeyDown = (event: KeyboardEvent): void => {
 
       if (event.key == 'w' || event.key == 'W' && !isKeyDown) {
@@ -250,7 +260,7 @@ function DisplayLiveCamera() {
       window.removeEventListener('keyup', handleKeyUp);
     };
 
-  }, [isKeyDown]);
+  }, [isKeyDown, isTextAreaFocus]);
 
   return (
     <div
@@ -395,9 +405,10 @@ type DisplayCommandBarProps = {
   userCommand: CommandBarData;
   setUserCommand: React.Dispatch<React.SetStateAction<CommandBarData>>;
   setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
+  setIsTextAreaFocus: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
-function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog }: DisplayCommandBarProps) {
+function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsTextAreaFocus }: DisplayCommandBarProps) {
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setUserCommand({
       textCommand: e.target.value,
@@ -421,6 +432,8 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog }: Display
         placeholder="Type your robot commands here"
         onChange={handleChange}
         required
+        onFocus={() => {setIsTextAreaFocus(true); console.log("focus true")}}
+        onBlur={() => {setIsTextAreaFocus(false); console.log("focus false")}}
       />
 
       <button className={`absolute right-[4px] bottom-[4px] bg-[#2e2e2e] p-2 px-4 text-white 
