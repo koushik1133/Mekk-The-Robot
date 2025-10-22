@@ -8,7 +8,7 @@ type CommandBarData = {
 
 function Interaction() {
   const [userCommand, setUserCommand] = useState<CommandBarData>({
-    textCommand: "Type your commands here",
+    textCommand: "",
   });
 
   return (
@@ -107,15 +107,20 @@ function DisplayLiveCamera() {
     switch (button) {
       case 0:
         setIsPressedW(true);
+        console.log("W");
+        // TODO: send asynchronous request to backend/robot on movement key pressed
         break;
       case 1:
         setIsPressedA(true);
+        console.log("A");
         break;
       case 2:
         setIsPressedD(true);
+        console.log("D");
         break;
       case 3:
         setIsPressedS(true);
+        console.log("S");
         break;
       default:
         break;
@@ -153,10 +158,10 @@ function DisplayLiveCamera() {
       >
         <p>LIVE</p>
       </div>
-      <div className="robot-movement-commands-master-container absolute bottom-[10px] left-[10px] flex-col
-                      text-white bg-[#2e2e2e] text-3xl p-2 items-center flex rounded-xl">
+      <div className="robot-movement-commands-container absolute bottom-[10px] left-[10px] flex-col
+                      text-white bg-[#2e2e2e] text-3xl p-2 items-center flex rounded-xl shadow-md">
           <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
-                             transition duration-100 cursor-pointer
+                             transition duration-100 cursor-pointer shadow-md
                              ${isPressedW ?
                              "scale-95 transform -translate-y-1"
                              :
@@ -169,7 +174,7 @@ function DisplayLiveCamera() {
           </button>
           <div className="left-right-buttons-container flex-row flex">
             <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
-                              transition duration-100 cursor-pointer
+                              transition duration-100 cursor-pointer shadow-md
                               ${isPressedA ?
                               "scale-95 transform -translate-x-1"
                               :
@@ -182,7 +187,7 @@ function DisplayLiveCamera() {
             </button>
             <div className="w-[50px]"/>
             <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
-                              transition duration-100 cursor-pointer
+                              transition duration-100 cursor-pointer shadow-md
                               ${isPressedD ?
                               "scale-95 transform translate-x-1"
                               :
@@ -195,7 +200,7 @@ function DisplayLiveCamera() {
             </button>
           </div>
           <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
-                             transition duration-100 cursor-pointer
+                             transition duration-100 cursor-pointer shadow-md
                              ${isPressedS ?
                              "scale-95 transform translate-y-1"
                              :
@@ -276,23 +281,27 @@ function DisplayLiveFeed() {
   ];
 
   return (
-    <div
-      className="live-feed-main-container flex flex-3 flex-col border-1 rounded-tl-md p-2
-						rounded-tr-md overflow-auto"
-    >
-      <div className="live-feed-text h-[20px]">
-        {commands.map((text: string, index: number) => (
-          <p key={index}>{text}</p>
-        ))}
+    <>
+      <div className="text-xl text-center mb-2">
+        <p>Robot Log</p>
       </div>
-    </div>
+      <div className="live-feed-main-container flex flex-3 flex-col border-1 rounded-tl-md p-2
+                      rounded-tr-md overflow-auto">
+        <div className="live-feed-text h-[20px]">
+          {commands.map((text: string, index: number) => (
+            <p key={index}>{text}</p>
+          ))}
+        </div>
+      </div>
+    </>
+    
   );
 }
 
 function DisplayNearestObject() {
   return (
     <div
-      className="nearest-object-main-container flex flex-[0.6] border-b border-x rounded-bl-md
+      className="nearest-object-main-container flex flex-[0.4] border-b border-x rounded-bl-md
 						rounded-br-md px-3 items-center justify-center text-xl shadow-md"
     >
       <p>Nearest Object: Coffee table - 2m</p>
@@ -314,29 +323,36 @@ function DisplayCommandBar({ userCommand, setUserCommand }: DisplayCommandBarPro
     console.log(e.target.value);
   };
 
+  const [sendIsPressed, setSendIsPressed] = useState(false);
+
+  // TODO: need to send command here or indicate send is pressed to sender
+  const handlePress = () => setSendIsPressed(true);
+  const handleRelease = () => setSendIsPressed(false);
+
   return (
-    <div className="command-bar-main-container flex flex-1 border-1 rounded-md">
+    <div className="command-bar-main-container flex flex-1 border-1 rounded-md relative">
       <textarea
         className="bg-white px-2 w-full rounded-md m-1 p-2"
         name="textCommand"
         value={userCommand.textCommand}
-        placeholder="Type your resume name here"
+        placeholder="Type your robot commands here"
         onChange={handleChange}
         required
       />
-    </div>
-  );
-}
 
-function DisplayInstruction() {
-  return (
-    <div
-      className="instructions-main-container shadow-md p-3 border-1
-						rounded-md"
-    >
-      <p className="whitespace-pre text-xl">
-        {`Movement keys:\nW - forward, A - left, D- right, S - backward`}
-      </p>
+      <button className={`absolute right-[4px] bottom-[4px] bg-[#2e2e2e] p-2 px-4 text-white 
+                         rounded-md cursor-pointer hover:bg-white hover:text-black border-1
+                         transition ease-in-out duration-100 text-md
+                         ${sendIsPressed ?
+                          "scale-87"
+                          :
+                          "scale-100"
+                         }`}
+              onMouseDown={handlePress}
+              onMouseUp={handleRelease}
+              onMouseLeave={handleRelease}>
+        Send
+      </button>
     </div>
   );
 }
