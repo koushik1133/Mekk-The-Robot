@@ -221,7 +221,7 @@ function DisplayLiveCamera() {
           <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
                              transition duration-100 cursor-pointer shadow-md h-[50px]
                              ${isPressedW ?
-                             "scale-95 transform -translate-y-1"
+                             "scale-95 transform -translate-y-1 bg-white text-black"
                              :
                              "scale-100"}
                             `}
@@ -234,7 +234,7 @@ function DisplayLiveCamera() {
             <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
                               transition duration-100 cursor-pointer shadow-md h-[50px]
                               ${isPressedA ?
-                              "scale-95 transform -translate-x-1"
+                              "scale-95 transform -translate-x-1 bg-white text-black"
                               :
                               "scale-100"}
                               `}
@@ -247,7 +247,7 @@ function DisplayLiveCamera() {
             <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
                               transition duration-100 cursor-pointer shadow-md h-[50px]
                               ${isPressedD ?
-                              "scale-95 transform translate-x-1"
+                              "scale-95 transform translate-x-1 bg-white text-black"
                               :
                               "scale-100"}
                               `}
@@ -260,7 +260,7 @@ function DisplayLiveCamera() {
           <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
                              transition duration-100 cursor-pointer shadow-md h-[50px]
                              ${isPressedS ?
-                             "scale-95 transform translate-y-1"
+                             "scale-95 transform translate-y-1 bg-white text-black"
                              :
                              "scale-100"}
                             `}
