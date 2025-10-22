@@ -65,10 +65,6 @@ function InteractionBody({ userCommand, setUserCommand }: InteractionBodyProps) 
         </div>
       </div>
       <div className="p-3" />
-      <div className="instructions-container">
-        <DisplayInstruction />
-      </div>
-      <div className="p-5" />
       <div className="connect-disconnect-container">
         <DisplayConnectDisconnect />
       </div>
@@ -77,8 +73,8 @@ function InteractionBody({ userCommand, setUserCommand }: InteractionBodyProps) 
 }
 
 function DisplayLiveCamera() {
-  let navigation = useNavigate();
-  const liveStatus = true; // For demo, set to true to show the button and live indicator
+
+  const liveStatus = false; // For demo, set to true to show the button and live indicator
   const streamUrl = "http://raspberrypi.local:8889";
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -102,6 +98,49 @@ function DisplayLiveCamera() {
     }
   };
 
+  const [isPressedW, setIsPressedW] = useState(false);
+  const [isPressedA, setIsPressedA] = useState(false);
+  const [isPressedD, setIsPressedD] = useState(false);
+  const [isPressedS, setIsPressedS] = useState(false);
+
+  const handlePress = (button: number) => {
+    switch (button) {
+      case 0:
+        setIsPressedW(true);
+        break;
+      case 1:
+        setIsPressedA(true);
+        break;
+      case 2:
+        setIsPressedD(true);
+        break;
+      case 3:
+        setIsPressedS(true);
+        break;
+      default:
+        break;
+    }
+  }
+
+  const handleRelease = (button: number) => {
+    switch (button) {
+      case 0:
+        setIsPressedW(false);
+        break;
+      case 1:
+        setIsPressedA(false);
+        break;
+      case 2:
+        setIsPressedD(false);
+        break;
+      case 3:
+        setIsPressedS(false);
+        break;
+      default:
+        break;
+    }
+  }
+
   return (
     <div
       ref={containerRef}
@@ -113,6 +152,60 @@ function DisplayLiveCamera() {
 							${liveStatus ? "bg-[#D50000]" : "bg-[#2e2e2e]"}`}
       >
         <p>LIVE</p>
+      </div>
+      <div className="robot-movement-commands-master-container absolute bottom-[10px] left-[10px] flex-col
+                      text-white bg-[#2e2e2e] text-3xl p-2 items-center flex rounded-xl">
+          <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
+                             transition duration-100 cursor-pointer
+                             ${isPressedW ?
+                             "scale-95 transform -translate-y-1"
+                             :
+                             "scale-100"}
+                            `}
+                  onMouseDown={() => handlePress(0)}
+                  onMouseUp={() => handleRelease(0)}
+                  onMouseLeave={() => handleRelease(0)}>
+            W
+          </button>
+          <div className="left-right-buttons-container flex-row flex">
+            <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
+                              transition duration-100 cursor-pointer
+                              ${isPressedA ?
+                              "scale-95 transform -translate-x-1"
+                              :
+                              "scale-100"}
+                              `}
+                    onMouseDown={() => handlePress(1)}
+                    onMouseUp={() => handleRelease(1)}
+                    onMouseLeave={() => handleRelease(1)}>
+              A
+            </button>
+            <div className="w-[50px]"/>
+            <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
+                              transition duration-100 cursor-pointer
+                              ${isPressedD ?
+                              "scale-95 transform translate-x-1"
+                              :
+                              "scale-100"}
+                              `}
+                    onMouseDown={() => handlePress(2)}
+                    onMouseUp={() => handleRelease(2)}
+                    onMouseLeave={() => handleRelease(2)}>
+              D
+            </button>
+          </div>
+          <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
+                             transition duration-100 cursor-pointer
+                             ${isPressedS ?
+                             "scale-95 transform translate-y-1"
+                             :
+                             "scale-100"}
+                            `}
+                  onMouseDown={() => handlePress(3)}
+                  onMouseUp={() => handleRelease(3)}
+                  onMouseLeave={() => handleRelease(3)}>
+            S
+          </button>
       </div>
 
       {liveStatus ? (
@@ -275,28 +368,6 @@ function DisplayConnectDisconnect() {
       >
         Disconnect
       </button>
-    </div>
-  );
-}
-
-/**
- * StreamPage component to display live camera stream in iframe
- */
-export function StreamPage() {
-  const location = useLocation();
-  const streamUrl = location.state?.streamUrl || "http://raspberrypi.local:8889";
-
-  return (
-    <div className="min-h-screen bg-black flex flex-col items-center justify-center">
-      <h1 className="text-white text-2xl mb-4">Live Camera Stream</h1>
-      <iframe
-        src={streamUrl}
-        width="800"
-        height="600"
-        className="border-4 border-white rounded"
-        title="Camera Stream"
-        allowFullScreen
-      />
     </div>
   );
 }
