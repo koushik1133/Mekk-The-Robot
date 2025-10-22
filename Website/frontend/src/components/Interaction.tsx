@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import SRLogo from '../assets/logo/SimpleRobotLogo.svg';
 import { useNavigate, useLocation } from "react-router-dom";
 
@@ -78,7 +78,7 @@ function DisplayLiveCamera() {
   const streamUrl = "http://raspberrypi.local:8889";
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -98,28 +98,37 @@ function DisplayLiveCamera() {
     }
   };
 
-  const [isPressedW, setIsPressedW] = useState(false);
-  const [isPressedA, setIsPressedA] = useState(false);
-  const [isPressedD, setIsPressedD] = useState(false);
-  const [isPressedS, setIsPressedS] = useState(false);
+  const [isPressedW, setIsPressedW] = useState<boolean>(false);
+  const [isPressedA, setIsPressedA] = useState<boolean>(false);
+  const [isPressedD, setIsPressedD] = useState<boolean>(false);
+  const [isPressedS, setIsPressedS] = useState<boolean>(false);
+  const [isKeyDown, setIsKeyDown] = useState<boolean>(false);
 
   const handlePress = (button: number) => {
+
+    // prevent continuous input on key hold
+    if (isKeyDown) return;
+
     switch (button) {
       case 0:
         setIsPressedW(true);
+        setIsKeyDown(true);
         console.log("W");
         // TODO: send asynchronous request to backend/robot on movement key pressed
         break;
       case 1:
         setIsPressedA(true);
+        setIsKeyDown(true);
         console.log("A");
         break;
       case 2:
         setIsPressedD(true);
+        setIsKeyDown(true);
         console.log("D");
         break;
       case 3:
         setIsPressedS(true);
+        setIsKeyDown(true);
         console.log("S");
         break;
       default:
@@ -128,23 +137,72 @@ function DisplayLiveCamera() {
   }
 
   const handleRelease = (button: number) => {
+
     switch (button) {
       case 0:
         setIsPressedW(false);
+        setIsKeyDown(false);
         break;
       case 1:
         setIsPressedA(false);
+        setIsKeyDown(false);
         break;
       case 2:
         setIsPressedD(false);
+        setIsKeyDown(false);
         break;
       case 3:
         setIsPressedS(false);
+        setIsKeyDown(false);
         break;
       default:
         break;
     }
   }
+
+  useEffect(() => {
+
+    const handleKeyDown = (event: KeyboardEvent): void => {
+
+      if (event.key == 'w' || event.key == 'W' && !isKeyDown) {
+        handlePress(0);
+      }
+      if (event.key == 'a' || event.key == 'A' && !isKeyDown) {
+        handlePress(1);
+      }
+      if (event.key == 'd' || event.key == 'D' && !isKeyDown) {
+        handlePress(2);
+      }
+      if (event.key == 's' || event.key == 'S' && !isKeyDown) {
+        handlePress(3);
+      }
+    };
+
+    const handleKeyUp = (event: KeyboardEvent): void => {
+
+      if (event.key == 'w' || event.key == 'W'){
+        handleRelease(0);
+      }
+      if (event.key == 'a' || event.key == 'A'){
+        handleRelease(1);
+      }
+      if (event.key == 'd' || event.key == 'D'){
+        handleRelease(2);
+      }
+      if (event.key == 's' || event.key == 'S'){
+        handleRelease(3);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+
+  }, [isKeyDown]);
 
   return (
     <div
