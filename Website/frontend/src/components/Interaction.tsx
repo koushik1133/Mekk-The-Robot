@@ -6,15 +6,61 @@ type CommandBarData = {
   textCommand: string;
 };
 
+type LiveFeedData = {
+  textLog: string[];
+};
+
 function Interaction() {
   const [userCommand, setUserCommand] = useState<CommandBarData>({
     textCommand: "",
   });
 
+  const [robotLog, setRobotLog] = useState<LiveFeedData>({
+    textLog: [
+      "11:39 a.m. - Moving forward on command",
+      "11:40 a.m. - Observing boxes",
+      "11:41 a.m. - Turning left on command",
+      "11:42 a.m. - Observing coffee table",
+      "11:43 a.m. - Moving right on command",
+      "11:44 a.m. - Adjusting position to avoid obstruction",
+      "11:45 a.m. - Scanning the area for obstacles",
+      "11:46 a.m. - Analyzing chair placement",
+      "11:47 a.m. - Turning around to face the wall",
+      "11:48 a.m. - Checking for object movement in the area",
+      "11:49 a.m. - Moving forward 2 meters",
+      "11:50 a.m. - Adjusting sensor angle",
+      "11:51 a.m. - Performing environment scan",
+      "11:52 a.m. - Confirming path is clear",
+      "11:53 a.m. - Moving left towards corner",
+      "11:54 a.m. - Turning 90 degrees to the right",
+      "11:55 a.m. - Stopping to analyze surrounding objects",
+      "11:56 a.m. - Starting slow movement for careful observation",
+      "11:57 a.m. - Running diagnostics on the wheel motors",
+      "11:58 a.m. - Checking for changes in floor texture",
+      "11:59 a.m. - Communicating with central system for updates",
+      "12:00 p.m. - Preparing for task switch",
+      "12:01 p.m. - Scanning for new task instructions",
+      "12:02 p.m. - Adjusting speed for upcoming turn",
+      "12:03 p.m. - Navigating towards new destination",
+      "12:04 p.m. - Confirming movement accuracy",
+      "12:05 p.m. - Beginning high-speed traversal",
+      "12:06 p.m. - Monitoring surrounding environment closely",
+      "12:07 p.m. - Preparing for emergency stop protocol",
+      "12:08 p.m. - Locating nearest obstacle",
+      "12:09 p.m. - Recalculating route based on new input",
+      "12:10 p.m. - Preparing for precision turn",
+      "12:11 p.m. - Activating motion sensors",
+      "12:12 p.m. - Performing quick scan for unexpected hazards",
+      "12:13 p.m. - Completing task A, moving to task B",
+      "12:14 p.m. - Confirming task completion and proceeding to next step",
+    ],
+  });
+
   return (
     <>
       <DisplayHeader />
-      <InteractionBody userCommand={userCommand} setUserCommand={setUserCommand} />
+      <InteractionBody userCommand={userCommand} setUserCommand={setUserCommand} 
+                       robotLog={robotLog} setRobotLog={setRobotLog}/>
     </>
   );
 }
@@ -44,9 +90,11 @@ function DisplayHeader() {
 type InteractionBodyProps = {
   userCommand: CommandBarData;
   setUserCommand: React.Dispatch<React.SetStateAction<CommandBarData>>;
+  robotLog: LiveFeedData;
+  setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
 };
 
-function InteractionBody({ userCommand, setUserCommand }: InteractionBodyProps) {
+function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }: InteractionBodyProps) {
   return (
     <div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
       <div className="live-camera-feed-container flex flex-row">
@@ -58,10 +106,10 @@ function InteractionBody({ userCommand, setUserCommand }: InteractionBodyProps) 
           className="live-feed-nearest-object-command-bar-container flex flex-col flex-1 
 								border-1 shadow-md rounded-xl p-4"
         >
-          <DisplayLiveFeed />
+          <DisplayLiveFeed robotLog={robotLog}/>
           <DisplayNearestObject />
           <div className="p-2" />
-          <DisplayCommandBar userCommand={userCommand} setUserCommand={setUserCommand} />
+          <DisplayCommandBar userCommand={userCommand} setUserCommand={setUserCommand} setRobotLog={setRobotLog} />
         </div>
       </div>
       <div className="p-3" />
@@ -298,45 +346,20 @@ function DisplayLiveCamera() {
   );
 }
 
-function DisplayLiveFeed() {
-  let commands = [
-    "11:39 a.m. - Moving forward on command",
-    "11:40 a.m. - Observing boxes",
-    "11:41 a.m. - Turning left on command",
-    "11:42 a.m. - Observing coffee table",
-    "11:43 a.m. - Moving right on command",
-    "11:44 a.m. - Adjusting position to avoid obstruction",
-    "11:45 a.m. - Scanning the area for obstacles",
-    "11:46 a.m. - Analyzing chair placement",
-    "11:47 a.m. - Turning around to face the wall",
-    "11:48 a.m. - Checking for object movement in the area",
-    "11:49 a.m. - Moving forward 2 meters",
-    "11:50 a.m. - Adjusting sensor angle",
-    "11:51 a.m. - Performing environment scan",
-    "11:52 a.m. - Confirming path is clear",
-    "11:53 a.m. - Moving left towards corner",
-    "11:54 a.m. - Turning 90 degrees to the right",
-    "11:55 a.m. - Stopping to analyze surrounding objects",
-    "11:56 a.m. - Starting slow movement for careful observation",
-    "11:57 a.m. - Running diagnostics on the wheel motors",
-    "11:58 a.m. - Checking for changes in floor texture",
-    "11:59 a.m. - Communicating with central system for updates",
-    "12:00 p.m. - Preparing for task switch",
-    "12:01 p.m. - Scanning for new task instructions",
-    "12:02 p.m. - Adjusting speed for upcoming turn",
-    "12:03 p.m. - Navigating towards new destination",
-    "12:04 p.m. - Confirming movement accuracy",
-    "12:05 p.m. - Beginning high-speed traversal",
-    "12:06 p.m. - Monitoring surrounding environment closely",
-    "12:07 p.m. - Preparing for emergency stop protocol",
-    "12:08 p.m. - Locating nearest obstacle",
-    "12:09 p.m. - Recalculating route based on new input",
-    "12:10 p.m. - Preparing for precision turn",
-    "12:11 p.m. - Activating motion sensors",
-    "12:12 p.m. - Performing quick scan for unexpected hazards",
-    "12:13 p.m. - Completing task A, moving to task B",
-    "12:14 p.m. - Confirming task completion and proceeding to next step",
-  ];
+type DisplayLiveFeedProps = {
+  robotLog: LiveFeedData;
+};
+
+function DisplayLiveFeed({ robotLog }: DisplayLiveFeedProps) {
+
+  const liveFeedContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+
+    if (liveFeedContainerRef.current) {
+      liveFeedContainerRef.current.scrollTop = liveFeedContainerRef.current.scrollHeight;
+    }
+  }, [robotLog]);
 
   return (
     <>
@@ -344,9 +367,10 @@ function DisplayLiveFeed() {
         <p>Robot Log</p>
       </div>
       <div className="live-feed-main-container flex flex-3 flex-col border-1 rounded-tl-md p-2
-                      rounded-tr-md overflow-auto">
+                      rounded-tr-md overflow-auto"
+           ref={liveFeedContainerRef}>
         <div className="live-feed-text h-[20px]">
-          {commands.map((text: string, index: number) => (
+          {robotLog.textLog.map((text: string, index: number) => (
             <p key={index}>{text}</p>
           ))}
         </div>
@@ -370,9 +394,10 @@ function DisplayNearestObject() {
 type DisplayCommandBarProps = {
   userCommand: CommandBarData;
   setUserCommand: React.Dispatch<React.SetStateAction<CommandBarData>>;
+  setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
 };
 
-function DisplayCommandBar({ userCommand, setUserCommand }: DisplayCommandBarProps) {
+function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog }: DisplayCommandBarProps) {
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setUserCommand({
       textCommand: e.target.value,
@@ -408,7 +433,17 @@ function DisplayCommandBar({ userCommand, setUserCommand }: DisplayCommandBarPro
                          }`}
               onMouseDown={handlePress}
               onMouseUp={handleRelease}
-              onMouseLeave={handleRelease}>
+              onMouseLeave={handleRelease}
+              onClick={() => {
+                setRobotLog((prevLog) => ({
+                  ...prevLog,
+                  textLog: [...prevLog.textLog, 
+                            `${new Date().toLocaleTimeString()} - User Command: ${userCommand.textCommand}`],
+                }));
+                setUserCommand({
+                  textCommand: '',
+                });
+              }}>
         Send
       </button>
     </div>
