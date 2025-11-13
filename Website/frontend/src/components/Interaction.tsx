@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import SRLogo from '../assets/logo/SimpleRobotLogo.svg';
 import { useNavigate, useLocation } from "react-router-dom";
+import LiveScreen from './LiveScreen';
 
 type CommandBarData = {
   textCommand: string;
@@ -130,7 +131,12 @@ type DisplayLiveCameraProps = {
 
 function DisplayLiveCamera({ isTextAreaFocus }: DisplayLiveCameraProps) {
 
-  const liveStatus = false; // For demo, set to true to show the button and live indicator
+  const [liveStatus, setLiveStatus] = useState<boolean>(false);
+
+  const updateLiveStatus = (status:boolean) => {
+    setLiveStatus(status);
+  }
+
   const streamUrl = "http://raspberrypi.local:8889";
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -267,6 +273,9 @@ function DisplayLiveCamera({ isTextAreaFocus }: DisplayLiveCameraProps) {
       ref={containerRef}
       className="live-camera-main-container relative flex w-full h-[600px] flex-col justify-center items-center"
     >
+      <div className=" w-full absolute">
+        <LiveScreen updateLiveStatus={updateLiveStatus}/>
+      </div>
       <div
         className={`live-status-container absolute top-[10px] right-[10px] border-1 
 							py-3 px-8 rounded-xl text-white
@@ -329,17 +338,9 @@ function DisplayLiveCamera({ isTextAreaFocus }: DisplayLiveCameraProps) {
           </button>
       </div>
 
+
       {liveStatus ? (
         <>
-          <iframe
-            src={streamUrl}
-            width="100%"
-            height="600px"
-            frameBorder="0"
-            title="Live Camera Stream"
-            className="rounded-xl"
-            allowFullScreen
-          />
           <button
             onClick={toggleFullscreen}
             className="absolute bottom-4 right-4 bg-[#D50000] text-white px-4 py-2 rounded shadow-md hover:bg-white hover:text-[#D50000] transition duration-200 ease-in-out cursor-pointer"
