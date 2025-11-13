@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import SRLogo from '../assets/logo/SimpleRobotLogo.svg';
 import { useNavigate, useLocation } from "react-router-dom";
-import LiveScreen from './LiveScreen';
+import { PiCamera } from 'picamera.js';
 
 type CommandBarData = {
   textCommand: string;
@@ -132,12 +132,80 @@ type DisplayLiveCameraProps = {
 function DisplayLiveCamera({ isTextAreaFocus }: DisplayLiveCameraProps) {
 
   const [liveStatus, setLiveStatus] = useState<boolean>(false);
+  const [isConnected, setIsConnected] = useState<boolean>(false);
+  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+  const piCameraRef = useRef<PiCamera | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const updateLiveStatus = (status:boolean) => {
     setLiveStatus(status);
   }
 
-  const streamUrl = "http://raspberrypi.local:8889";
+  const sendCommand = (command: string) => {
+    if (piCameraRef.current) {
+      piCameraRef.current.sendMessage(command);
+    }
+  };
+
+  const startPiCamera = () => {
+
+    const client = new PiCamera({
+
+      deviceUid: 'your-custom-uid',
+      mqttHost: 'your.mqtt.cloud',
+      mqttPath: '/mqtt',
+      mqttPort: 8884,
+      mqttUsername: 'hakunamatata',
+      mqttPassword: 'Wonderful',
+      stunUrls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'],
+    });
+
+    client.onTimeout = () => {
+      console.log('Connection attempt timed out.');
+      setLiveStatus(false);
+    };
+
+    client.onStream = (stream: MediaStream) => {
+      console.log('Stream received from Pi');
+      setRemoteStream(stream);
+      updateLiveStatus(true);
+    };
+
+    client.onConnectionState = (state: RTCPeerConnectionState) => {
+      console.log('Connection state changed:', state);
+      if (state === 'connecting') {
+        console.log('PiCamera is connecting...');
+      }
+      if (state === 'connected') {
+        console.log('PiCamera connection open.');
+        setIsConnected(true);
+      }
+      if (state === 'failed' || state === 'closed') {
+        console.log('PiCamera connection failed/closed.');
+        setLiveStatus(false);
+      }
+    };
+
+    client.connect();
+    piCameraRef.current = client;
+  };
+
+  const endPiCameraCall = () => {
+    if (piCameraRef.current) {
+      piCameraRef.current.terminate();
+      piCameraRef.current = null;
+    }
+    setLiveStatus(false);
+    setIsConnected(false);
+  };
+
+  useEffect(() => {
+    startPiCamera();
+
+    return () => {
+      endPiCameraCall();
+    };
+  }, []);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -177,6 +245,8 @@ function DisplayLiveCamera({ isTextAreaFocus }: DisplayLiveCameraProps) {
         setIsKeyDown(true);
         console.log("W");
         // TODO: send asynchronous request to backend/robot on movement key pressed
+        console.log('move forward command sent')
+        sendCommand('{"type": "movement", "command": "move_forward"}')
         break;
       case 1:
         setIsPressedA(true);
@@ -273,8 +343,21 @@ function DisplayLiveCamera({ isTextAreaFocus }: DisplayLiveCameraProps) {
       ref={containerRef}
       className="live-camera-main-container relative flex w-full h-[600px] flex-col justify-center items-center"
     >
-      <div className=" w-full absolute">
-        <LiveScreen updateLiveStatus={updateLiveStatus}/>
+      <div className="video-container w-full absolute">
+        {liveStatus && remoteStream ? (
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            width="100%"
+            height="auto"
+            muted
+          >
+            <source src={URL.createObjectURL(remoteStream)} />
+          </video>
+        ) : (
+          <div></div>
+        )}
       </div>
       <div
         className={`live-status-container absolute top-[10px] right-[10px] border-1 
@@ -338,7 +421,6 @@ function DisplayLiveCamera({ isTextAreaFocus }: DisplayLiveCameraProps) {
           </button>
       </div>
 
-
       {liveStatus ? (
         <>
           <button
@@ -350,7 +432,7 @@ function DisplayLiveCamera({ isTextAreaFocus }: DisplayLiveCameraProps) {
         </>
       ) : (
         <div className="connection-message-container flex">
-          <p className="text-3xl text-center">Cannot Establish Camera Connection</p>
+          <p className="text-3xl text-center">Establishing Camera Connection...</p>
         </div>
       )}
     </div>
