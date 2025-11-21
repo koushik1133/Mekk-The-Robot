@@ -14,7 +14,7 @@ try:
         right = distances["right"]
         back = distances["back"]
 
-        threshold = 20  # cm
+        threshold = 50  # cm
 
         if front != -1 and front < threshold:
             print("Obstacle detected ahead! Avoiding...")
@@ -23,10 +23,10 @@ try:
 
             if left > right:
                 motor.move_left()
-                time.sleep(0.5)
+                time.sleep(1.5)
             elif right > left:
                 motor.move_right()
-                time.sleep(0.5)
+                time.sleep(1.5)
             else:
                 motor.move_backward()
                 time.sleep(0.5)

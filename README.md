@@ -33,6 +33,13 @@ Command:
      ```bash
      pip3 install gpiozero
      ```
+- **MOSQUITTO Server**
+
+- **WEBRTC Framework**
+
+- **Reverse Proxy**
+
+- **Security Certificates**
 
 
 
