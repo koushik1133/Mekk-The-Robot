@@ -1,0 +1,86 @@
+import { ChannelId, PiCamera } from "picamera.js";
+import { useEffect, useRef, useState, type RefObject } from "react";
+
+interface WebRTCProps {
+
+	piCameraRef: RefObject<PiCamera | null>;
+	isConnected: boolean;
+	setIsConnected: React.Dispatch<React.SetStateAction<boolean>>;
+	setIsLive: React.Dispatch<React.SetStateAction<boolean>>;
+	setResponseMessage: (message: string) => void;
+	refreshConnection: boolean;
+	setRefreshConnection: React.Dispatch<React.SetStateAction<boolean>>;
+}
+
+function WebRTC({ piCameraRef, isConnected, setIsConnected,
+				  setIsLive, setResponseMessage, refreshConnection,
+				  setRefreshConnection }
+				  :
+				  WebRTCProps) {
+
+	useEffect(() => {
+
+		if (!refreshConnection) return;
+		else {
+			setRefreshConnection(false);
+			console.log('Manual connection refresh')
+		};
+
+		if (!isConnected){
+			const videoRef = document.getElementById('piCameraVideoElement') as HTMLVideoElement | null;
+
+			const connection = new PiCamera({
+				deviceUid: 'my-custom-uid',
+				mqttHost: 'my.mqtt.cloud',
+				mqttPath: '/mqtt',
+				mqttPort: 8883,
+				mqttUsername: 'username',
+				mqttPassword: 'password',
+				stunUrls: ["stun:stun1.l.google.com:19302"],
+			});
+
+			connection.onStream = (stream: MediaStream) => {
+
+				console.log('Stream received from Pi')
+
+				if (videoRef) {
+
+					videoRef.srcObject = stream ?? null;
+					console.log('Video element for stream found')
+					setIsLive(true);
+				}
+			};
+
+			connection.onTimeout = () => {
+
+				console.log('Connection attempt timed out');
+				setIsLive(false);
+			}
+
+			connection.onConnectionState = (state: RTCPeerConnectionState) => {
+
+				console.log(`Connection state changed to ${state}`);
+
+				if (state === 'connected') {setIsConnected(true); setIsLive(true)};
+				if (state === 'failed' || state === 'disconnected' || state === 'closed') {setIsConnected(false); setIsLive(false)};
+			};
+
+			connection.onDatachannel = (id: ChannelId) => {
+
+				if (id === ChannelId.Reliable) connection.sendMessage('Website established reliable chanel')
+			}
+
+			connection.onMessage = (message: string) => {
+				setResponseMessage(message);
+			}
+
+			connection.connect();
+			piCameraRef.current = connection;
+		}
+	}, [isConnected, refreshConnection]);
+
+	return (
+		<></>
+	)
+}
+export default WebRTC;
