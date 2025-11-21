@@ -99,14 +99,15 @@ interface InteractionBodyProps {
 function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:InteractionBodyProps) {
 
   const [isTextAreaFocus, setIsTextAreaFocus] = useState<boolean>(false);
-  const [refreshConnection, setRefreshConnection] = useState<boolean>(false);
+  // 0-connection established 1-establishing connection 2-connection timeout 3-waiting for input
+  const [refreshConnection, setRefreshConnection] = useState<number>(3);
 
   return (
     <div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
       <div className="live-camera-feed-container flex flex-row">
         <div className="live-camera-container flex flex-[2.3] border-1 shadow-md rounded-xl">
           <DisplayLiveCamera isTextAreaFocus={isTextAreaFocus} refreshConnection={refreshConnection}
-                              setRefreshConnection={setRefreshConnection}/>
+                              setRefreshConnection={setRefreshConnection} userCommand={userCommand}/>
         </div>
         <div className="p-3" />
         <div
@@ -130,11 +131,12 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
 
 interface DisplayLiveCameraProps {
   isTextAreaFocus: boolean;
-  refreshConnection: boolean;
-  setRefreshConnection: React.Dispatch<React.SetStateAction<boolean>>;
+  refreshConnection: number;
+  setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
+  userCommand: CommandBarData;
 }
 
-function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConnection } : DisplayLiveCameraProps) {
+function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConnection, userCommand } : DisplayLiveCameraProps) {
 
   const piCameraRef = useRef<PiCamera | null>(null);
   const [isConnected, setIsConnected] = useState<boolean>(false);
@@ -142,7 +144,7 @@ function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConne
   const [responseMessage, setResponseMessage] = useState<string | undefined>();
 
   /**
-   * For sending commands to RPi
+   * For sending movement commands to RPi
    * @param command desired command type and description in json strigified format
    * @returns 
    */
@@ -158,6 +160,22 @@ function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConne
       console.log(`Sending command: ${command}`)
     }
   };
+
+  /**
+   * For sending text commands to RPi
+   */
+  useEffect(() => {
+
+    if (!isConnected) {
+      console.log('Not connected for command sending');
+      return;
+    }
+
+    if (piCameraRef.current) {
+      piCameraRef.current.sendMessage(userCommand.textCommand);
+      console.log(`Sending command: ${userCommand.textCommand}`)
+    }
+  }, [userCommand])
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -390,9 +408,21 @@ function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConne
             </button>
           </>
         ) : (
-          <div className="connection-message-container flex">
-            <p className="text-3xl text-center">Establishing Camera Connection...</p>
-          </div>
+          refreshConnection == 1 ? (
+            <div className="connection-message-container flex">
+              <p className="text-3xl text-center">Establishing connection...</p>
+            </div>
+          ) : (
+            refreshConnection == 3 ? (
+              <div className="connection-message-container flex">
+                <p className="text-3xl text-center">Press connect to establish connection</p>
+              </div>
+            ) : (
+              <div className="connection-message-container flex">
+                <p className="text-3xl text-center">Connection timed out. Please try again</p>
+              </div>
+            )
+          )
         )}
       </div>
     </>
@@ -497,7 +527,7 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
                             `${new Date().toLocaleTimeString()} - User Command: ${userCommand.textCommand}`],
                 }));
                 setUserCommand({
-                  textCommand: '',
+                  textCommand: `${new Date().toLocaleTimeString()} - User Command: ${userCommand.textCommand}`,
                 });
               }}>
         Send
@@ -507,7 +537,7 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
 }
 
 interface DisplayConnectDisconnectProps {
-  setRefreshConnection: React.Dispatch<React.SetStateAction<boolean>>;
+  setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
 }
 
 function DisplayConnectDisconnect({ setRefreshConnection } : DisplayConnectDisconnectProps) {
@@ -535,7 +565,7 @@ function DisplayConnectDisconnect({ setRefreshConnection } : DisplayConnectDisco
                             hover:bg-white hover:text-[#00ad2e] transition
                             duration-200 ease-in-out px-5 shadow-md"
                 onClick={() => {
-                  setRefreshConnection(true);
+                  setRefreshConnection(1);
                   console.log("Refreshing connection")
                 }}>
           Connect

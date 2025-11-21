@@ -1,5 +1,5 @@
 import { ChannelId, PiCamera } from "picamera.js";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 
 interface WebRTCProps {
 
@@ -8,8 +8,8 @@ interface WebRTCProps {
 	setIsConnected: React.Dispatch<React.SetStateAction<boolean>>;
 	setIsLive: React.Dispatch<React.SetStateAction<boolean>>;
 	setResponseMessage: (message: string) => void;
-	refreshConnection: boolean;
-	setRefreshConnection: React.Dispatch<React.SetStateAction<boolean>>;
+	refreshConnection: number;
+	setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
 }
 
 function WebRTC({ piCameraRef, isConnected, setIsConnected,
@@ -20,11 +20,8 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 	useEffect(() => {
 
-		if (!refreshConnection) return;
-		else {
-			setRefreshConnection(false);
-			console.log('Manual connection refresh')
-		};
+		if (refreshConnection == 3) return;
+		else console.log('Manual connection refresh');
 
 		if (!isConnected){
 			const videoRef = document.getElementById('piCameraVideoElement') as HTMLVideoElement | null;
@@ -48,6 +45,7 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 					videoRef.srcObject = stream ?? null;
 					console.log('Video element for stream found')
 					setIsLive(true);
+					setRefreshConnection(2);
 				}
 			};
 
@@ -55,6 +53,7 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 				console.log('Connection attempt timed out');
 				setIsLive(false);
+				setRefreshConnection(2);
 			}
 
 			connection.onConnectionState = (state: RTCPeerConnectionState) => {
