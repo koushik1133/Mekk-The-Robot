@@ -60,8 +60,8 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 				console.log(`Connection state changed to ${state}`);
 
-				if (state === 'connected') {setIsConnected(true); setIsLive(true)};
-				if (state === 'failed' || state === 'disconnected' || state === 'closed') {setIsConnected(false); setIsLive(false)};
+				if (state === 'connected') {setIsConnected(true); setIsLive(true); setRefreshConnection(0)};
+				if (state === 'failed' || state === 'disconnected' || state === 'closed') {setIsConnected(false); setIsLive(false); setRefreshConnection(2)};
 			};
 
 			connection.onDatachannel = (id: ChannelId) => {

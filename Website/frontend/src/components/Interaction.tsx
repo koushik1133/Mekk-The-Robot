@@ -527,8 +527,9 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
                             `${new Date().toLocaleTimeString()} - User Command: ${userCommand.textCommand}`],
                 }));
                 setUserCommand({
-                  textCommand: `${new Date().toLocaleTimeString()} - User Command: ${userCommand.textCommand}`,
+                  textCommand: '',
                 });
+                console.log(`Command send attempt: Robot command >> ${userCommand.textCommand}`)
               }}>
         Send
       </button>
