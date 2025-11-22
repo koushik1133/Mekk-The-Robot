@@ -20,20 +20,17 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 	useEffect(() => {
 
-		if (refreshConnection == 3) return;
+		if (refreshConnection == 3 || refreshConnection == 0) return;
 		else console.log('Manual connection refresh');
 
 		if (!isConnected){
 			const videoRef = document.getElementById('piCameraVideoElement') as HTMLVideoElement | null;
 
 			const connection = new PiCamera({
-				deviceUid: 'my-custom-uid',
-				mqttHost: 'my.mqtt.cloud',
+				deviceUid: 'Mekk',
+				mqttHost: '192.168.1.146',
 				mqttPath: '/mqtt',
-				mqttPort: 8883,
-				mqttUsername: 'username',
-				mqttPassword: 'password',
-				stunUrls: ["stun:stun1.l.google.com:19302"],
+				mqttPort: 8443,
 			});
 
 			connection.onStream = (stream: MediaStream) => {
@@ -60,13 +57,13 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 				console.log(`Connection state changed to ${state}`);
 
-				if (state === 'connected') {setIsConnected(true); setIsLive(true); setRefreshConnection(0)};
+				if (state === 'connected') {setIsConnected(true); setIsLive(true); setIsConnected(true), setIsLive(true); setRefreshConnection(0)};
 				if (state === 'failed' || state === 'disconnected' || state === 'closed') {setIsConnected(false); setIsLive(false); setRefreshConnection(2)};
 			};
 
 			connection.onDatachannel = (id: ChannelId) => {
 
-				if (id === ChannelId.Reliable) connection.sendMessage('Website established reliable chanel')
+				if (id === ChannelId.Reliable) connection.sendMessage('Website established reliable channel')
 			}
 
 			connection.onMessage = (message: string) => {
@@ -79,7 +76,12 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 	}, [isConnected, refreshConnection]);
 
 	return (
-		<></>
+		<video
+		id="piCameraVideoElement"
+		autoPlay
+		playsInline
+		muted>
+	</video>
 	)
 }
 export default WebRTC;
