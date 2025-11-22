@@ -315,26 +315,14 @@ function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConne
 
   return (
     <>
-      <WebRTC piCameraRef={piCameraRef} isConnected={isConnected} setIsConnected={setIsConnected}
-              setIsLive={setIsLive} setResponseMessage={setResponseMessage} refreshConnection={refreshConnection}
-              setRefreshConnection={setRefreshConnection}/>
       <div
         ref={containerRef}
         className="live-camera-main-container relative flex w-full h-[600px] flex-col justify-center items-center"
       >
-        <div className="video-container w-full absolute">
-          {isLive ? (
-            <video
-              id="piCameraVideoElement"
-              autoPlay
-              playsInline
-              width="100%"
-              height="auto"
-              muted>
-            </video>
-          ) : (
-            <div></div>
-          )}
+        <div className="video-container absolute w-full bg-black rounded-xl flex justify-center h-full">
+          <WebRTC piCameraRef={piCameraRef} isConnected={isConnected} setIsConnected={setIsConnected}
+              setIsLive={setIsLive} setResponseMessage={setResponseMessage} refreshConnection={refreshConnection}
+              setRefreshConnection={setRefreshConnection}/>
         </div>
         <div
           className={`live-status-container absolute top-[10px] right-[10px] border-1 
@@ -409,16 +397,16 @@ function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConne
           </>
         ) : (
           refreshConnection == 1 ? (
-            <div className="connection-message-container flex">
+            <div className="connection-message-container flex flex z-[1] text-white">
               <p className="text-3xl text-center">Establishing connection...</p>
             </div>
           ) : (
             refreshConnection == 3 ? (
-              <div className="connection-message-container flex">
+              <div className="connection-message-container flex z-[1] text-white">
                 <p className="text-3xl text-center">Press connect to establish connection</p>
               </div>
             ) : (
-              <div className="connection-message-container flex">
+              <div className="connection-message-container flex z-[1] text-white">
                 <p className="text-3xl text-center">Connection timed out. Please try again</p>
               </div>
             )
