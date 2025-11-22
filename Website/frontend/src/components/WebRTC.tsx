@@ -23,7 +23,10 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 		if (refreshConnection == 3 || refreshConnection == 0) return;
 		else console.log('Manual connection refresh');
 
-		if (!isConnected){
+		/**
+		 * If dissconnected or forced reconnection
+		 */
+		if (!isConnected || refreshConnection == 1){
 			const videoRef = document.getElementById('piCameraVideoElement') as HTMLVideoElement | null;
 
 			const connection = new PiCamera({

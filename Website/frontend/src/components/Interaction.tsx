@@ -99,7 +99,9 @@ interface InteractionBodyProps {
 function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:InteractionBodyProps) {
 
   const [isTextAreaFocus, setIsTextAreaFocus] = useState<boolean>(false);
-  // 0-connection established 1-establishing connection 2-connection timeout 3-waiting for input
+  /**
+   * 0-connection established 1-establishing connection 2-connection timeout 3-waiting for input
+   */
   const [refreshConnection, setRefreshConnection] = useState<number>(3);
 
   return (
@@ -123,7 +125,7 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
       </div>
       <div className="p-3" />
       <div className="connect-disconnect-container">
-        <DisplayConnectDisconnect setRefreshConnection={setRefreshConnection}/>
+        <DisplayConnectDisconnect refreshConnection={refreshConnection} setRefreshConnection={setRefreshConnection}/>
       </div>
     </div>
   );
@@ -526,26 +528,43 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
 }
 
 interface DisplayConnectDisconnectProps {
+  refreshConnection: number;
   setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
 }
 
-function DisplayConnectDisconnect({ setRefreshConnection } : DisplayConnectDisconnectProps) {
-  enum ConnectionStrength {
-    Weak,
-    Moderate,
-    Strong,
+function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection } : DisplayConnectDisconnectProps) {
+  enum ConnectionStatus {
+    Disconnected,
+    Connecting,
+    Connected
   }
 
   const connectionColor = ["#fc030b", "#fcb103", "#03fc52"];
+  const [currentConnection, setCurrentConnection] = useState<ConnectionStatus>(ConnectionStatus.Disconnected);
 
-  const currentConnection: number = ConnectionStrength.Strong;
+  useEffect(() => {
+
+    if (refreshConnection == 3 || refreshConnection == 2){
+      setCurrentConnection(ConnectionStatus.Disconnected);
+    }
+    else if (refreshConnection == 1){
+      setCurrentConnection(ConnectionStatus.Connecting);
+    }
+    else if (refreshConnection == 0){
+      setCurrentConnection(ConnectionStatus.Connected);
+    }
+    else {
+      setCurrentConnection(ConnectionStatus.Disconnected);
+    }
+
+  }, [refreshConnection])
 
   return (
     <div className="connect-disconnect-main-container flex relative">
       <div className="connection-strength-container flex flex-row text-xl">
-        <p className="whitespace-pre">{`Connection : `}</p>
+        <p className="whitespace-pre">{`Robot Connection : `}</p>
         <p style={{ color: connectionColor[currentConnection] }}>
-          {ConnectionStrength[currentConnection]}
+          {ConnectionStatus[currentConnection]}
         </p>
       </div>
       <div className="connect-disconnect-btn-container absolute right-0">
@@ -555,7 +574,7 @@ function DisplayConnectDisconnect({ setRefreshConnection } : DisplayConnectDisco
                             duration-200 ease-in-out px-5 shadow-md"
                 onClick={() => {
                   setRefreshConnection(1);
-                  console.log("Refreshing connection")
+                  console.log("Connection refresh button pressed")
                 }}>
           Connect
         </button>
