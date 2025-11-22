@@ -171,12 +171,8 @@ function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConne
       return;
     }
 
-    // if (piCameraRef.current) {
-    //   piCameraRef.current.sendMessage(userCommand.textCommand);
-    //   console.log(`Sending command: ${userCommand.textCommand}`)
-    // }
     if (piCameraRef.current) {
-      piCameraRef.current.sendMessage("hello its me");
+      piCameraRef.current.sendMessage(userCommand.textCommand);
       console.log(`Sending command: ${userCommand.textCommand}`)
     }
   }, [userCommand])
