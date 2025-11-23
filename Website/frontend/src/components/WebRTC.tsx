@@ -34,6 +34,8 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 				mqttHost: '192.168.1.146',
 				mqttPath: '/mqtt',
 				mqttPort: 8443,
+				ipcMode: 'reliable',
+				datachannelOnly: false,
 			});
 
 			connection.onStream = (stream: MediaStream) => {
