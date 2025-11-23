@@ -1,6 +1,8 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, type RefObject } from "react";
 import SRLogo from '../assets/logo/SimpleRobotLogo.svg';
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { PiCamera } from 'picamera.js';
+import WebRTC from "../components/WebRTC"
 
 type CommandBarData = {
   textCommand: string;
@@ -87,22 +89,27 @@ function DisplayHeader() {
   );
 }
 
-type InteractionBodyProps = {
+interface InteractionBodyProps {
   userCommand: CommandBarData;
   setUserCommand: React.Dispatch<React.SetStateAction<CommandBarData>>;
   robotLog: LiveFeedData;
   setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
 };
 
-function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }: InteractionBodyProps) {
+function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:InteractionBodyProps) {
 
   const [isTextAreaFocus, setIsTextAreaFocus] = useState<boolean>(false);
+  /**
+   * 0-connection established 1-establishing connection 2-connection timeout 3-waiting for input
+   */
+  const [refreshConnection, setRefreshConnection] = useState<number>(3);
 
   return (
     <div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
       <div className="live-camera-feed-container flex flex-row">
         <div className="live-camera-container flex flex-[2.3] border-1 shadow-md rounded-xl">
-          <DisplayLiveCamera isTextAreaFocus={isTextAreaFocus}/>
+          <DisplayLiveCamera isTextAreaFocus={isTextAreaFocus} refreshConnection={refreshConnection}
+                              setRefreshConnection={setRefreshConnection} userCommand={userCommand}/>
         </div>
         <div className="p-3" />
         <div
@@ -118,20 +125,59 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
       </div>
       <div className="p-3" />
       <div className="connect-disconnect-container">
-        <DisplayConnectDisconnect />
+        <DisplayConnectDisconnect refreshConnection={refreshConnection} setRefreshConnection={setRefreshConnection}/>
       </div>
     </div>
   );
 }
 
-type DisplayLiveCameraProps = {
+interface DisplayLiveCameraProps {
   isTextAreaFocus: boolean;
+  refreshConnection: number;
+  setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
+  userCommand: CommandBarData;
 }
 
-function DisplayLiveCamera({ isTextAreaFocus }: DisplayLiveCameraProps) {
+function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConnection, userCommand } : DisplayLiveCameraProps) {
 
-  const liveStatus = false; // For demo, set to true to show the button and live indicator
-  const streamUrl = "http://raspberrypi.local:8889";
+  const piCameraRef = useRef<PiCamera | null>(null);
+  const [isConnected, setIsConnected] = useState<boolean>(false);
+  const [isLive, setIsLive] = useState<boolean>(false);
+  const [responseMessage, setResponseMessage] = useState<string | undefined>();
+
+  /**
+   * For sending movement commands to RPi
+   * @param command desired command type and description in json strigified format
+   * @returns 
+   */
+  const sendCommand = (command: string) => {
+
+    if (!isConnected) {
+      console.log('Not connected for command sending');
+      return;
+    }
+
+    if (piCameraRef.current) {
+      piCameraRef.current.sendMessage(command);
+      console.log(`Sending command: ${command}`)
+    }
+  };
+
+  /**
+   * For sending text commands to RPi
+   */
+  useEffect(() => {
+
+    if (!isConnected) {
+      console.log('Not connected for command sending');
+      return;
+    }
+
+    if (piCameraRef.current) {
+      piCameraRef.current.sendMessage(userCommand.textCommand);
+      console.log(`Sending command: ${userCommand.textCommand}`)
+    }
+  }, [userCommand])
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -170,22 +216,29 @@ function DisplayLiveCamera({ isTextAreaFocus }: DisplayLiveCameraProps) {
         setIsPressedW(true);
         setIsKeyDown(true);
         console.log("W");
-        // TODO: send asynchronous request to backend/robot on movement key pressed
+        console.log('Command send attempt: move forward');
+        sendCommand('{"type": "movement", "command": "move_forward"}');
         break;
       case 1:
         setIsPressedA(true);
         setIsKeyDown(true);
         console.log("A");
+        console.log('Command send attempt: move left');
+        sendCommand('{"type": "movement", "command": "move_left"}');
         break;
       case 2:
         setIsPressedD(true);
         setIsKeyDown(true);
         console.log("D");
+        console.log('Command send attempt: move right');
+        sendCommand('{"type": "movement", "command": "move_right"}');
         break;
       case 3:
         setIsPressedS(true);
         setIsKeyDown(true);
         console.log("S");
+        console.log('Command send attempt: move backward');
+        sendCommand('{"type": "movement", "command": "move_backward"}');
         break;
       default:
         break;
@@ -263,96 +316,106 @@ function DisplayLiveCamera({ isTextAreaFocus }: DisplayLiveCameraProps) {
   }, [isKeyDown, isTextAreaFocus]);
 
   return (
-    <div
-      ref={containerRef}
-      className="live-camera-main-container relative flex w-full h-[600px] flex-col justify-center items-center"
-    >
+    <>
       <div
-        className={`live-status-container absolute top-[10px] right-[10px] border-1 
-							py-3 px-8 rounded-xl text-white
-							${liveStatus ? "bg-[#D50000]" : "bg-[#2e2e2e]"}`}
+        ref={containerRef}
+        className="live-camera-main-container relative flex w-full h-[600px] flex-col justify-center items-center"
       >
-        <p>LIVE</p>
-      </div>
-      <div className="robot-movement-commands-container absolute bottom-[10px] left-[10px] flex-col
-                      text-white bg-[#2e2e2e] text-3xl p-2 items-center flex rounded-xl shadow-md">
-          <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
-                             transition duration-100 cursor-pointer shadow-md h-[50px]
-                             ${isPressedW ?
-                             "scale-95 transform -translate-y-1 bg-white text-black"
-                             :
-                             "scale-100"}
-                            `}
-                  onMouseDown={() => handlePress(0)}
-                  onMouseUp={() => handleRelease(0)}
-                  onMouseLeave={() => handleRelease(0)}>
-            W
-          </button>
-          <div className="left-right-buttons-container flex-row flex">
-            <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
-                              transition duration-100 cursor-pointer shadow-md h-[50px]
-                              ${isPressedA ?
-                              "scale-95 transform -translate-x-1 bg-white text-black"
-                              :
-                              "scale-100"}
-                              `}
-                    onMouseDown={() => handlePress(1)}
-                    onMouseUp={() => handleRelease(1)}
-                    onMouseLeave={() => handleRelease(1)}>
-              A
-            </button>
-            <div className="w-[50px]"/>
-            <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
-                              transition duration-100 cursor-pointer shadow-md h-[50px]
-                              ${isPressedD ?
-                              "scale-95 transform translate-x-1 bg-white text-black"
-                              :
-                              "scale-100"}
-                              `}
-                    onMouseDown={() => handlePress(2)}
-                    onMouseUp={() => handleRelease(2)}
-                    onMouseLeave={() => handleRelease(2)}>
-              D
-            </button>
-          </div>
-          <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
-                             transition duration-100 cursor-pointer shadow-md h-[50px]
-                             ${isPressedS ?
-                             "scale-95 transform translate-y-1 bg-white text-black"
-                             :
-                             "scale-100"}
-                            `}
-                  onMouseDown={() => handlePress(3)}
-                  onMouseUp={() => handleRelease(3)}
-                  onMouseLeave={() => handleRelease(3)}>
-            S
-          </button>
-      </div>
-
-      {liveStatus ? (
-        <>
-          <iframe
-            src={streamUrl}
-            width="100%"
-            height="600px"
-            frameBorder="0"
-            title="Live Camera Stream"
-            className="rounded-xl"
-            allowFullScreen
-          />
-          <button
-            onClick={toggleFullscreen}
-            className="absolute bottom-4 right-4 bg-[#D50000] text-white px-4 py-2 rounded shadow-md hover:bg-white hover:text-[#D50000] transition duration-200 ease-in-out cursor-pointer"
-          >
-            {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
-          </button>
-        </>
-      ) : (
-        <div className="connection-message-container flex">
-          <p className="text-3xl text-center">Cannot Establish Camera Connection</p>
+        <div className="video-container absolute w-full bg-black rounded-xl flex justify-center h-full">
+          <WebRTC piCameraRef={piCameraRef} isConnected={isConnected} setIsConnected={setIsConnected}
+              setIsLive={setIsLive} setResponseMessage={setResponseMessage} refreshConnection={refreshConnection}
+              setRefreshConnection={setRefreshConnection}/>
         </div>
-      )}
-    </div>
+        <div
+          className={`live-status-container absolute top-[10px] right-[10px] border-1 
+                py-3 px-8 rounded-xl text-white
+                ${isLive ? "bg-[#D50000]" : "bg-[#2e2e2e]"}`}
+        >
+          <p>LIVE</p>
+        </div>
+        <div className="robot-movement-commands-container absolute bottom-[10px] left-[10px] flex-col
+                        text-white bg-[#2e2e2e] text-3xl p-2 items-center flex rounded-xl shadow-md">
+            <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
+                              transition duration-100 cursor-pointer shadow-md h-[50px]
+                              ${isPressedW ?
+                              "scale-95 transform -translate-y-1 bg-white text-black"
+                              :
+                              "scale-100"}
+                              `}
+                    onMouseDown={() => handlePress(0)}
+                    onMouseUp={() => handleRelease(0)}
+                    onMouseLeave={() => handleRelease(0)}>
+              W
+            </button>
+            <div className="left-right-buttons-container flex-row flex">
+              <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
+                                transition duration-100 cursor-pointer shadow-md h-[50px]
+                                ${isPressedA ?
+                                "scale-95 transform -translate-x-1 bg-white text-black"
+                                :
+                                "scale-100"}
+                                `}
+                      onMouseDown={() => handlePress(1)}
+                      onMouseUp={() => handleRelease(1)}
+                      onMouseLeave={() => handleRelease(1)}>
+                A
+              </button>
+              <div className="w-[50px]"/>
+              <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
+                                transition duration-100 cursor-pointer shadow-md h-[50px]
+                                ${isPressedD ?
+                                "scale-95 transform translate-x-1 bg-white text-black"
+                                :
+                                "scale-100"}
+                                `}
+                      onMouseDown={() => handlePress(2)}
+                      onMouseUp={() => handleRelease(2)}
+                      onMouseLeave={() => handleRelease(2)}>
+                D
+              </button>
+            </div>
+            <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
+                              transition duration-100 cursor-pointer shadow-md h-[50px]
+                              ${isPressedS ?
+                              "scale-95 transform translate-y-1 bg-white text-black"
+                              :
+                              "scale-100"}
+                              `}
+                    onMouseDown={() => handlePress(3)}
+                    onMouseUp={() => handleRelease(3)}
+                    onMouseLeave={() => handleRelease(3)}>
+              S
+            </button>
+        </div>
+
+        {isLive ? (
+          <>
+            <button
+              onClick={toggleFullscreen}
+              className="absolute bottom-4 right-4 bg-[#D50000] text-white px-4 py-2 rounded shadow-md hover:bg-white hover:text-[#D50000] transition duration-200 ease-in-out cursor-pointer"
+            >
+              {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+            </button>
+          </>
+        ) : (
+          refreshConnection == 1 ? (
+            <div className="connection-message-container flex flex z-[1] text-white">
+              <p className="text-3xl text-center">Establishing connection...</p>
+            </div>
+          ) : (
+            refreshConnection == 3 ? (
+              <div className="connection-message-container flex z-[1] text-white">
+                <p className="text-3xl text-center">Press connect to establish connection</p>
+              </div>
+            ) : (
+              <div className="connection-message-container flex z-[1] text-white">
+                <p className="text-3xl text-center">Connection timed out. Please try again</p>
+              </div>
+            )
+          )
+        )}
+      </div>
+    </>
   );
 }
 
@@ -456,6 +519,7 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
                 setUserCommand({
                   textCommand: '',
                 });
+                console.log(`Command send attempt: Robot command >> ${userCommand.textCommand}`)
               }}>
         Send
       </button>
@@ -463,33 +527,65 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
   );
 }
 
-function DisplayConnectDisconnect() {
-  enum ConnectionStrength {
-    Weak,
-    Moderate,
-    Strong,
+interface DisplayConnectDisconnectProps {
+  refreshConnection: number;
+  setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
+}
+
+function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection } : DisplayConnectDisconnectProps) {
+  enum ConnectionStatus {
+    Disconnected,
+    Connecting,
+    Connected
   }
 
   const connectionColor = ["#fc030b", "#fcb103", "#03fc52"];
+  const [currentConnection, setCurrentConnection] = useState<ConnectionStatus>(ConnectionStatus.Disconnected);
 
-  const currentConnection: number = ConnectionStrength.Strong;
+  useEffect(() => {
+
+    if (refreshConnection == 3 || refreshConnection == 2){
+      setCurrentConnection(ConnectionStatus.Disconnected);
+    }
+    else if (refreshConnection == 1){
+      setCurrentConnection(ConnectionStatus.Connecting);
+    }
+    else if (refreshConnection == 0){
+      setCurrentConnection(ConnectionStatus.Connected);
+    }
+    else {
+      setCurrentConnection(ConnectionStatus.Disconnected);
+    }
+
+  }, [refreshConnection])
 
   return (
     <div className="connect-disconnect-main-container flex relative">
       <div className="connection-strength-container flex flex-row text-xl">
-        <p className="whitespace-pre">{`Connection : `}</p>
+        <p className="whitespace-pre">{`Robot Connection : `}</p>
         <p style={{ color: connectionColor[currentConnection] }}>
-          {ConnectionStrength[currentConnection]}
+          {ConnectionStatus[currentConnection]}
         </p>
       </div>
-      <button
-        className="absolute right-0 border-1 bg-[#D50000] text-white
-							   p-2 text-xl rounded-md cursor-pointer top-0
-							   hover:bg-white hover:text-[#D50000] transition
-							   duration-200 ease-in-out px-5 shadow-md"
-      >
-        Disconnect
-      </button>
+      <div className="connect-disconnect-btn-container absolute right-0">
+        <button className=" border-1 bg-[#00ad2e] text-white
+                            p-2 text-xl rounded-md cursor-pointer top-0
+                            hover:bg-white hover:text-[#00ad2e] transition
+                            duration-200 ease-in-out px-5 shadow-md"
+                onClick={() => {
+                  setRefreshConnection(1);
+                  console.log("Connection refresh button pressed")
+                }}>
+          Connect
+        </button>
+        <span className="p-1"/>
+        <button className=" border-1 bg-[#D50000] text-white
+                            p-2 text-xl rounded-md cursor-pointer top-0
+                            hover:bg-white hover:text-[#D50000] transition
+                            duration-200 ease-in-out px-5 shadow-md">
+          Disconnect
+        </button>
+      </div>
     </div>
   );
 }
