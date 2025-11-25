@@ -93,7 +93,7 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
   return (
     <div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
       <div className="live-camera-feed-container flex flex-row">
-        <div className="live-camera-container flex flex-[2.3] border-1 shadow-md rounded-xl">
+        <div className="live-camera-container flex flex-[2.3] shadow-md rounded-xl">
           <DisplayLiveCamera piCameraRef={piCameraRef} isConnected={isConnected} setIsConnected={setIsConnected}
                              sendCommand={sendCommand} isTextAreaFocus={isTextAreaFocus} refreshConnection={refreshConnection}
                              setRefreshConnection={setRefreshConnection} userCommand={userCommand}/>
@@ -112,7 +112,8 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
       </div>
       <div className="p-3" />
       <div className="connect-disconnect-container">
-        <DisplayConnectDisconnect refreshConnection={refreshConnection} setRefreshConnection={setRefreshConnection} setRobotLog={setRobotLog}/>
+        <DisplayConnectDisconnect refreshConnection={refreshConnection} setRefreshConnection={setRefreshConnection} setRobotLog={setRobotLog}
+                                  isConnected={isConnected} sendCommand={sendCommand}/>
       </div>
     </div>
   );
@@ -443,7 +444,6 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
 
   const [sendIsPressed, setSendIsPressed] = useState(false);
 
-  // TODO: need to send command here or indicate send is pressed to sender
   const handlePress = () => setSendIsPressed(true);
   const handleRelease = () => setSendIsPressed(false);
 
@@ -488,13 +488,64 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
   );
 }
 
+interface DisplayManualAutomaticProps {
+  isConnected: boolean;
+  sendCommand: (command: string) => void;
+  setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
+}
+
+function DisplayManualAutomatic({ isConnected, sendCommand, setRobotLog } : DisplayManualAutomaticProps){
+
+  let manualAutomatic = false;
+  const [isHovering, setIsHovering] = useState<boolean>(false);
+
+  return (
+    <button className={`border-1 text-black w-[244px] p-2 text-xl rounded-md cursor-pointer 
+                        top-0 hover:bg-white hover:text-[#5496ff] transition
+                        duration-200 ease-in-out px-5 shadow-md`}
+            onMouseEnter={() => setIsHovering(true)}
+            onMouseLeave={() => setIsHovering(false)}
+            onClick={() => {
+              isConnected ? 
+                (manualAutomatic ? 
+                  (() => {
+                    sendCommand(`{"type": "exploration_mode", "command": "toggle_automatic"}`);
+                    setRobotLog((prevLog) => ({
+                      ...prevLog,
+                      textLog: [...prevLog.textLog, 
+                                `${new Date().toLocaleTimeString()} - Changing to automatic exploration`],
+                    }));
+                  })()
+                  :
+                  (() => {
+                    sendCommand(`{"type": "exploration_mode", "command": "toggle_manual"}`);
+                    setRobotLog((prevLog) => ({
+                      ...prevLog,
+                      textLog: [...prevLog.textLog, 
+                                `${new Date().toLocaleTimeString()} - Changing to manual exploration`],
+                    }));
+                  })()
+                )
+              :
+              console.log("Not connected for exploration mode toggle")
+            }}>
+      {isHovering ? "Change Mode?" : manualAutomatic ? "Manual Exploration" : "Automatic Exploration"}
+    </button>
+  )
+}
+
 interface DisplayConnectDisconnectProps {
   refreshConnection: number;
   setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
   setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
+  isConnected: boolean;
+  sendCommand: (command: string) => void;
 }
 
-function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection, setRobotLog } : DisplayConnectDisconnectProps) {
+function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection, setRobotLog,
+                                    isConnected, sendCommand }
+                                    :
+                                    DisplayConnectDisconnectProps) {
   enum ConnectionStatus {
     Disconnected,
     Connecting,
@@ -548,6 +599,8 @@ function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection, set
         </p>
       </div>
       <div className="connect-disconnect-btn-container absolute right-0">
+        <DisplayManualAutomatic isConnected={isConnected} sendCommand={sendCommand} setRobotLog={setRobotLog}/>
+        <span className="p-2"/>
         <button className=" border-1 bg-[#00ad2e] text-white
                             p-2 text-xl rounded-md cursor-pointer top-0
                             hover:bg-white hover:text-[#00ad2e] transition
