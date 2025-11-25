@@ -20,6 +20,18 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 	useEffect(() => {
 
+		/**
+		 * Manual disconnect
+		 */
+		if (piCameraRef.current != null && refreshConnection == 4) {
+
+			piCameraRef.current.terminate();
+			setIsConnected(false);
+			setIsLive(false);
+			setRefreshConnection(3);
+			return;
+		}
+
 		if (refreshConnection == 3 || refreshConnection == 0) return;
 		else console.log('Manual connection refresh');
 

@@ -19,42 +19,7 @@ function Interaction() {
 
   const [robotLog, setRobotLog] = useState<LiveFeedData>({
     textLog: [
-      "06:39:00 AM - Moving forward on command",
-      "06:40:00 AM - Observing boxes",
-      "06:41:00 AM - Turning left on command",
-      "06:42:00 AM - Observing coffee table",
-      "06:43:00 AM - Moving right on command",
-      "06:44:00 AM - Adjusting position to avoid obstruction",
-      "06:45:00 AM - Scanning the area for obstacles",
-      "06:46:00 AM - Analyzing chair placement",
-      "06:47:00 AM - Turning around to face the wall",
-      "06:48:00 AM - Checking for object movement in the area",
-      "06:49:00 AM - Moving forward 2 meters",
-      "06:50:00 AM - Adjusting sensor angle",
-      "06:51:00 AM - Performing environment scan",
-      "06:52:00 AM - Confirming path is clear",
-      "06:53:00 AM - Moving left towards corner",
-      "06:54:00 AM - Turning 90 degrees to the right",
-      "06:55:00 AM - Stopping to analyze surrounding objects",
-      "06:56:00 AM - Starting slow movement for careful observation",
-      "06:57:00 AM - Running diagnostics on the wheel motors",
-      "06:58:00 AM - Checking for changes in floor texture",
-      "06:59:00 AM - Communicating with central system for updates",
-      "07:00:00 AM - Preparing for task switch",
-      "07:01:00 AM - Scanning for new task instructions",
-      "07:02:00 AM - Adjusting speed for upcoming turn",
-      "07:03:00 AM - Navigating towards new destination",
-      "07:04:00 AM - Confirming movement accuracy",
-      "07:05:00 AM - Beginning high-speed traversal",
-      "07:06:00 AM - Monitoring surrounding environment closely",
-      "07:07:00 AM - Preparing for emergency stop protocol",
-      "07:08:00 AM - Locating nearest obstacle",
-      "07:09:00 AM - Recalculating route based on new input",
-      "07:10:00 AM - Preparing for precision turn",
-      "07:11:00 AM - Activating motion sensors",
-      "07:12:00 AM - Performing quick scan for unexpected hazards",
-      "07:13:00 AM - Completing task A, moving to task B",
-      "07:14:00 AM - Confirming task completion and proceeding to next step"
+      `${new Date().toLocaleTimeString()} - Opened remote control website`,
     ],
   });
 
@@ -100,7 +65,7 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
 
   const [isTextAreaFocus, setIsTextAreaFocus] = useState<boolean>(false);
   /**
-   * 0-connection established 1-establishing connection 2-connection timeout 3-waiting for input
+   * 0-connection established 1-establishing connection 2-connection timeout 3-waiting for input 4-disconnect
    */
   const [refreshConnection, setRefreshConnection] = useState<number>(3);
 
@@ -147,7 +112,7 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
       </div>
       <div className="p-3" />
       <div className="connect-disconnect-container">
-        <DisplayConnectDisconnect refreshConnection={refreshConnection} setRefreshConnection={setRefreshConnection}/>
+        <DisplayConnectDisconnect refreshConnection={refreshConnection} setRefreshConnection={setRefreshConnection} setRobotLog={setRobotLog}/>
       </div>
     </div>
   );
@@ -526,9 +491,10 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
 interface DisplayConnectDisconnectProps {
   refreshConnection: number;
   setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
+  setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
 }
 
-function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection } : DisplayConnectDisconnectProps) {
+function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection, setRobotLog } : DisplayConnectDisconnectProps) {
   enum ConnectionStatus {
     Disconnected,
     Connecting,
@@ -540,14 +506,32 @@ function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection } : 
 
   useEffect(() => {
 
-    if (refreshConnection == 3 || refreshConnection == 2){
+    if (refreshConnection == 3){
       setCurrentConnection(ConnectionStatus.Disconnected);
+    }
+    else if (refreshConnection == 2){
+      setCurrentConnection(ConnectionStatus.Disconnected);
+      setRobotLog((prevLog) => ({
+        ...prevLog,
+        textLog: [...prevLog.textLog, 
+                  `${new Date().toLocaleTimeString()} - Disconnected from robot`],
+      }));
     }
     else if (refreshConnection == 1){
       setCurrentConnection(ConnectionStatus.Connecting);
+      setRobotLog((prevLog) => ({
+        ...prevLog,
+        textLog: [...prevLog.textLog, 
+                  `${new Date().toLocaleTimeString()} - Connecting to robot`],
+      }));
     }
     else if (refreshConnection == 0){
       setCurrentConnection(ConnectionStatus.Connected);
+      setRobotLog((prevLog) => ({
+        ...prevLog,
+        textLog: [...prevLog.textLog, 
+                  `${new Date().toLocaleTimeString()} - Robot connection established`],
+      }));
     }
     else {
       setCurrentConnection(ConnectionStatus.Disconnected);
@@ -578,7 +562,16 @@ function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection } : 
         <button className=" border-1 bg-[#D50000] text-white
                             p-2 text-xl rounded-md cursor-pointer top-0
                             hover:bg-white hover:text-[#D50000] transition
-                            duration-200 ease-in-out px-5 shadow-md">
+                            duration-200 ease-in-out px-5 shadow-md"
+                onClick={() => {
+                  refreshConnection != 3 && setRefreshConnection(4);
+                  console.log("Disconnect button pressed");
+                  refreshConnection != 3 && setRobotLog((prevLog) => ({
+                    ...prevLog,
+                    textLog: [...prevLog.textLog, 
+                              `${new Date().toLocaleTimeString()} - Disconnected from robot`],
+                  }));
+                }}>
           Disconnect
         </button>
       </div>
