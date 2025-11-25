@@ -104,46 +104,8 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
    */
   const [refreshConnection, setRefreshConnection] = useState<number>(3);
 
-  return (
-    <div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
-      <div className="live-camera-feed-container flex flex-row">
-        <div className="live-camera-container flex flex-[2.3] border-1 shadow-md rounded-xl">
-          <DisplayLiveCamera isTextAreaFocus={isTextAreaFocus} refreshConnection={refreshConnection}
-                              setRefreshConnection={setRefreshConnection} userCommand={userCommand}/>
-        </div>
-        <div className="p-3" />
-        <div
-          className="live-feed-nearest-object-command-bar-container flex flex-col flex-1 
-								border-1 shadow-md rounded-xl p-4"
-        >
-          <DisplayLiveFeed robotLog={robotLog}/>
-          <DisplayNearestObject />
-          <div className="p-2" />
-          <DisplayCommandBar userCommand={userCommand} setUserCommand={setUserCommand} setRobotLog={setRobotLog} 
-                             setIsTextAreaFocus={setIsTextAreaFocus}/>
-        </div>
-      </div>
-      <div className="p-3" />
-      <div className="connect-disconnect-container">
-        <DisplayConnectDisconnect refreshConnection={refreshConnection} setRefreshConnection={setRefreshConnection}/>
-      </div>
-    </div>
-  );
-}
-
-interface DisplayLiveCameraProps {
-  isTextAreaFocus: boolean;
-  refreshConnection: number;
-  setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
-  userCommand: CommandBarData;
-}
-
-function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConnection, userCommand } : DisplayLiveCameraProps) {
-
   const piCameraRef = useRef<PiCamera | null>(null);
   const [isConnected, setIsConnected] = useState<boolean>(false);
-  const [isLive, setIsLive] = useState<boolean>(false);
-  const [responseMessage, setResponseMessage] = useState<string | undefined>();
 
   /**
    * For sending movement commands to RPi
@@ -163,21 +125,52 @@ function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConne
     }
   };
 
-  /**
-   * For sending text commands to RPi
-   */
-  useEffect(() => {
+  return (
+    <div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
+      <div className="live-camera-feed-container flex flex-row">
+        <div className="live-camera-container flex flex-[2.3] border-1 shadow-md rounded-xl">
+          <DisplayLiveCamera piCameraRef={piCameraRef} isConnected={isConnected} setIsConnected={setIsConnected}
+                             sendCommand={sendCommand} isTextAreaFocus={isTextAreaFocus} refreshConnection={refreshConnection}
+                             setRefreshConnection={setRefreshConnection} userCommand={userCommand}/>
+        </div>
+        <div className="p-3" />
+        <div
+          className="live-feed-nearest-object-command-bar-container flex flex-col flex-1 
+								border-1 shadow-md rounded-xl p-4"
+        >
+          <DisplayLiveFeed robotLog={robotLog}/>
+          <DisplayNearestObject />
+          <div className="p-2" />
+          <DisplayCommandBar userCommand={userCommand} setUserCommand={setUserCommand} setRobotLog={setRobotLog} 
+                             setIsTextAreaFocus={setIsTextAreaFocus} sendCommand={sendCommand}/>
+        </div>
+      </div>
+      <div className="p-3" />
+      <div className="connect-disconnect-container">
+        <DisplayConnectDisconnect refreshConnection={refreshConnection} setRefreshConnection={setRefreshConnection}/>
+      </div>
+    </div>
+  );
+}
 
-    if (!isConnected) {
-      console.log('Not connected for command sending');
-      return;
-    }
+interface DisplayLiveCameraProps {
+  piCameraRef: React.RefObject<PiCamera | null>;
+  isConnected: boolean;
+  setIsConnected: React.Dispatch<React.SetStateAction<boolean>>;
+  sendCommand: (command: string) => void;
+  isTextAreaFocus: boolean;
+  refreshConnection: number;
+  setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
+  userCommand: CommandBarData;
+}
 
-    if (piCameraRef.current) {
-      piCameraRef.current.sendMessage(userCommand.textCommand);
-      console.log(`Sending command: ${userCommand.textCommand}`)
-    }
-  }, [userCommand])
+function DisplayLiveCamera({ piCameraRef, isConnected, setIsConnected, sendCommand, 
+                             isTextAreaFocus, refreshConnection, setRefreshConnection, userCommand }
+                             :
+                             DisplayLiveCameraProps) {
+
+  const [isLive, setIsLive] = useState<boolean>(false);
+  const [responseMessage, setResponseMessage] = useState<string | undefined>();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -469,15 +462,18 @@ type DisplayCommandBarProps = {
   setUserCommand: React.Dispatch<React.SetStateAction<CommandBarData>>;
   setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
   setIsTextAreaFocus: React.Dispatch<React.SetStateAction<boolean>>;
+  sendCommand: (command: string) => void;
 };
 
-function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsTextAreaFocus }: DisplayCommandBarProps) {
+function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsTextAreaFocus, sendCommand }
+                            :
+                            DisplayCommandBarProps) {
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setUserCommand({
       textCommand: e.target.value,
     });
     // debug
-    console.log(e.target.value);
+    //console.log(e.target.value);
   };
 
   const [sendIsPressed, setSendIsPressed] = useState(false);
@@ -519,7 +515,7 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
                 setUserCommand({
                   textCommand: '',
                 });
-                console.log(`Command send attempt: Robot command >> ${userCommand.textCommand}`)
+                sendCommand(`{"type": "instruction", "command": "${userCommand.textCommand}"}`)
               }}>
         Send
       </button>
