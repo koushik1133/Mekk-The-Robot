@@ -19,42 +19,7 @@ function Interaction() {
 
   const [robotLog, setRobotLog] = useState<LiveFeedData>({
     textLog: [
-      "06:39:00 AM - Moving forward on command",
-      "06:40:00 AM - Observing boxes",
-      "06:41:00 AM - Turning left on command",
-      "06:42:00 AM - Observing coffee table",
-      "06:43:00 AM - Moving right on command",
-      "06:44:00 AM - Adjusting position to avoid obstruction",
-      "06:45:00 AM - Scanning the area for obstacles",
-      "06:46:00 AM - Analyzing chair placement",
-      "06:47:00 AM - Turning around to face the wall",
-      "06:48:00 AM - Checking for object movement in the area",
-      "06:49:00 AM - Moving forward 2 meters",
-      "06:50:00 AM - Adjusting sensor angle",
-      "06:51:00 AM - Performing environment scan",
-      "06:52:00 AM - Confirming path is clear",
-      "06:53:00 AM - Moving left towards corner",
-      "06:54:00 AM - Turning 90 degrees to the right",
-      "06:55:00 AM - Stopping to analyze surrounding objects",
-      "06:56:00 AM - Starting slow movement for careful observation",
-      "06:57:00 AM - Running diagnostics on the wheel motors",
-      "06:58:00 AM - Checking for changes in floor texture",
-      "06:59:00 AM - Communicating with central system for updates",
-      "07:00:00 AM - Preparing for task switch",
-      "07:01:00 AM - Scanning for new task instructions",
-      "07:02:00 AM - Adjusting speed for upcoming turn",
-      "07:03:00 AM - Navigating towards new destination",
-      "07:04:00 AM - Confirming movement accuracy",
-      "07:05:00 AM - Beginning high-speed traversal",
-      "07:06:00 AM - Monitoring surrounding environment closely",
-      "07:07:00 AM - Preparing for emergency stop protocol",
-      "07:08:00 AM - Locating nearest obstacle",
-      "07:09:00 AM - Recalculating route based on new input",
-      "07:10:00 AM - Preparing for precision turn",
-      "07:11:00 AM - Activating motion sensors",
-      "07:12:00 AM - Performing quick scan for unexpected hazards",
-      "07:13:00 AM - Completing task A, moving to task B",
-      "07:14:00 AM - Confirming task completion and proceeding to next step"
+      `${new Date().toLocaleTimeString()} - Opened remote control website`,
     ],
   });
 
@@ -100,50 +65,12 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
 
   const [isTextAreaFocus, setIsTextAreaFocus] = useState<boolean>(false);
   /**
-   * 0-connection established 1-establishing connection 2-connection timeout 3-waiting for input
+   * 0-connection established 1-establishing connection 2-connection timeout 3-waiting for input 4-disconnect
    */
   const [refreshConnection, setRefreshConnection] = useState<number>(3);
 
-  return (
-    <div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
-      <div className="live-camera-feed-container flex flex-row">
-        <div className="live-camera-container flex flex-[2.3] border-1 shadow-md rounded-xl">
-          <DisplayLiveCamera isTextAreaFocus={isTextAreaFocus} refreshConnection={refreshConnection}
-                              setRefreshConnection={setRefreshConnection} userCommand={userCommand}/>
-        </div>
-        <div className="p-3" />
-        <div
-          className="live-feed-nearest-object-command-bar-container flex flex-col flex-1 
-								border-1 shadow-md rounded-xl p-4"
-        >
-          <DisplayLiveFeed robotLog={robotLog}/>
-          <DisplayNearestObject />
-          <div className="p-2" />
-          <DisplayCommandBar userCommand={userCommand} setUserCommand={setUserCommand} setRobotLog={setRobotLog} 
-                             setIsTextAreaFocus={setIsTextAreaFocus}/>
-        </div>
-      </div>
-      <div className="p-3" />
-      <div className="connect-disconnect-container">
-        <DisplayConnectDisconnect refreshConnection={refreshConnection} setRefreshConnection={setRefreshConnection}/>
-      </div>
-    </div>
-  );
-}
-
-interface DisplayLiveCameraProps {
-  isTextAreaFocus: boolean;
-  refreshConnection: number;
-  setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
-  userCommand: CommandBarData;
-}
-
-function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConnection, userCommand } : DisplayLiveCameraProps) {
-
   const piCameraRef = useRef<PiCamera | null>(null);
   const [isConnected, setIsConnected] = useState<boolean>(false);
-  const [isLive, setIsLive] = useState<boolean>(false);
-  const [responseMessage, setResponseMessage] = useState<string | undefined>();
 
   /**
    * For sending movement commands to RPi
@@ -163,21 +90,53 @@ function DisplayLiveCamera({ isTextAreaFocus, refreshConnection, setRefreshConne
     }
   };
 
-  /**
-   * For sending text commands to RPi
-   */
-  useEffect(() => {
+  return (
+    <div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
+      <div className="live-camera-feed-container flex flex-row">
+        <div className="live-camera-container flex flex-[2.3] shadow-md rounded-xl">
+          <DisplayLiveCamera piCameraRef={piCameraRef} isConnected={isConnected} setIsConnected={setIsConnected}
+                             sendCommand={sendCommand} isTextAreaFocus={isTextAreaFocus} refreshConnection={refreshConnection}
+                             setRefreshConnection={setRefreshConnection} userCommand={userCommand}/>
+        </div>
+        <div className="p-3" />
+        <div
+          className="live-feed-nearest-object-command-bar-container flex flex-col flex-1 
+								border-1 shadow-md rounded-xl p-4"
+        >
+          <DisplayLiveFeed robotLog={robotLog}/>
+          <DisplayNearestObject />
+          <div className="p-2" />
+          <DisplayCommandBar userCommand={userCommand} setUserCommand={setUserCommand} setRobotLog={setRobotLog} 
+                             setIsTextAreaFocus={setIsTextAreaFocus} sendCommand={sendCommand}/>
+        </div>
+      </div>
+      <div className="p-3" />
+      <div className="connect-disconnect-container">
+        <DisplayConnectDisconnect refreshConnection={refreshConnection} setRefreshConnection={setRefreshConnection} setRobotLog={setRobotLog}
+                                  isConnected={isConnected} sendCommand={sendCommand}/>
+      </div>
+    </div>
+  );
+}
 
-    if (!isConnected) {
-      console.log('Not connected for command sending');
-      return;
-    }
+interface DisplayLiveCameraProps {
+  piCameraRef: React.RefObject<PiCamera | null>;
+  isConnected: boolean;
+  setIsConnected: React.Dispatch<React.SetStateAction<boolean>>;
+  sendCommand: (command: string) => void;
+  isTextAreaFocus: boolean;
+  refreshConnection: number;
+  setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
+  userCommand: CommandBarData;
+}
 
-    if (piCameraRef.current) {
-      piCameraRef.current.sendMessage(userCommand.textCommand);
-      console.log(`Sending command: ${userCommand.textCommand}`)
-    }
-  }, [userCommand])
+function DisplayLiveCamera({ piCameraRef, isConnected, setIsConnected, sendCommand, 
+                             isTextAreaFocus, refreshConnection, setRefreshConnection, userCommand }
+                             :
+                             DisplayLiveCameraProps) {
+
+  const [isLive, setIsLive] = useState<boolean>(false);
+  const [responseMessage, setResponseMessage] = useState<string | undefined>();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -469,20 +428,22 @@ type DisplayCommandBarProps = {
   setUserCommand: React.Dispatch<React.SetStateAction<CommandBarData>>;
   setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
   setIsTextAreaFocus: React.Dispatch<React.SetStateAction<boolean>>;
+  sendCommand: (command: string) => void;
 };
 
-function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsTextAreaFocus }: DisplayCommandBarProps) {
+function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsTextAreaFocus, sendCommand }
+                            :
+                            DisplayCommandBarProps) {
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setUserCommand({
       textCommand: e.target.value,
     });
     // debug
-    console.log(e.target.value);
+    //console.log(e.target.value);
   };
 
   const [sendIsPressed, setSendIsPressed] = useState(false);
 
-  // TODO: need to send command here or indicate send is pressed to sender
   const handlePress = () => setSendIsPressed(true);
   const handleRelease = () => setSendIsPressed(false);
 
@@ -519,7 +480,7 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
                 setUserCommand({
                   textCommand: '',
                 });
-                console.log(`Command send attempt: Robot command >> ${userCommand.textCommand}`)
+                sendCommand(`{"type": "instruction", "command": "${userCommand.textCommand}"}`)
               }}>
         Send
       </button>
@@ -527,12 +488,64 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
   );
 }
 
+interface DisplayManualAutomaticProps {
+  isConnected: boolean;
+  sendCommand: (command: string) => void;
+  setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
+}
+
+function DisplayManualAutomatic({ isConnected, sendCommand, setRobotLog } : DisplayManualAutomaticProps){
+
+  let manualAutomatic = false;
+  const [isHovering, setIsHovering] = useState<boolean>(false);
+
+  return (
+    <button className={`border-1 text-black w-[244px] p-2 text-xl rounded-md cursor-pointer 
+                        top-0 hover:bg-white hover:text-[#5496ff] transition
+                        duration-200 ease-in-out px-5 shadow-md`}
+            onMouseEnter={() => setIsHovering(true)}
+            onMouseLeave={() => setIsHovering(false)}
+            onClick={() => {
+              isConnected ? 
+                (manualAutomatic ? 
+                  (() => {
+                    sendCommand(`{"type": "exploration_mode", "command": "toggle_automatic"}`);
+                    setRobotLog((prevLog) => ({
+                      ...prevLog,
+                      textLog: [...prevLog.textLog, 
+                                `${new Date().toLocaleTimeString()} - Changing to automatic exploration`],
+                    }));
+                  })()
+                  :
+                  (() => {
+                    sendCommand(`{"type": "exploration_mode", "command": "toggle_manual"}`);
+                    setRobotLog((prevLog) => ({
+                      ...prevLog,
+                      textLog: [...prevLog.textLog, 
+                                `${new Date().toLocaleTimeString()} - Changing to manual exploration`],
+                    }));
+                  })()
+                )
+              :
+              console.log("Not connected for exploration mode toggle")
+            }}>
+      {isHovering ? "Change Mode?" : manualAutomatic ? "Manual Exploration" : "Automatic Exploration"}
+    </button>
+  )
+}
+
 interface DisplayConnectDisconnectProps {
   refreshConnection: number;
   setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
+  setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
+  isConnected: boolean;
+  sendCommand: (command: string) => void;
 }
 
-function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection } : DisplayConnectDisconnectProps) {
+function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection, setRobotLog,
+                                    isConnected, sendCommand }
+                                    :
+                                    DisplayConnectDisconnectProps) {
   enum ConnectionStatus {
     Disconnected,
     Connecting,
@@ -544,14 +557,32 @@ function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection } : 
 
   useEffect(() => {
 
-    if (refreshConnection == 3 || refreshConnection == 2){
+    if (refreshConnection == 3){
       setCurrentConnection(ConnectionStatus.Disconnected);
+    }
+    else if (refreshConnection == 2){
+      setCurrentConnection(ConnectionStatus.Disconnected);
+      setRobotLog((prevLog) => ({
+        ...prevLog,
+        textLog: [...prevLog.textLog, 
+                  `${new Date().toLocaleTimeString()} - Disconnected from robot`],
+      }));
     }
     else if (refreshConnection == 1){
       setCurrentConnection(ConnectionStatus.Connecting);
+      setRobotLog((prevLog) => ({
+        ...prevLog,
+        textLog: [...prevLog.textLog, 
+                  `${new Date().toLocaleTimeString()} - Connecting to robot`],
+      }));
     }
     else if (refreshConnection == 0){
       setCurrentConnection(ConnectionStatus.Connected);
+      setRobotLog((prevLog) => ({
+        ...prevLog,
+        textLog: [...prevLog.textLog, 
+                  `${new Date().toLocaleTimeString()} - Robot connection established`],
+      }));
     }
     else {
       setCurrentConnection(ConnectionStatus.Disconnected);
@@ -568,6 +599,8 @@ function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection } : 
         </p>
       </div>
       <div className="connect-disconnect-btn-container absolute right-0">
+        <DisplayManualAutomatic isConnected={isConnected} sendCommand={sendCommand} setRobotLog={setRobotLog}/>
+        <span className="p-2"/>
         <button className=" border-1 bg-[#00ad2e] text-white
                             p-2 text-xl rounded-md cursor-pointer top-0
                             hover:bg-white hover:text-[#00ad2e] transition
@@ -582,7 +615,16 @@ function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection } : 
         <button className=" border-1 bg-[#D50000] text-white
                             p-2 text-xl rounded-md cursor-pointer top-0
                             hover:bg-white hover:text-[#D50000] transition
-                            duration-200 ease-in-out px-5 shadow-md">
+                            duration-200 ease-in-out px-5 shadow-md"
+                onClick={() => {
+                  refreshConnection != 3 && setRefreshConnection(4);
+                  console.log("Disconnect button pressed");
+                  refreshConnection != 3 && setRobotLog((prevLog) => ({
+                    ...prevLog,
+                    textLog: [...prevLog.textLog, 
+                              `${new Date().toLocaleTimeString()} - Disconnected from robot`],
+                  }));
+                }}>
           Disconnect
         </button>
       </div>

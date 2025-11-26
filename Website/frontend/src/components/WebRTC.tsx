@@ -21,6 +21,18 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 	const videoRef = useRef<HTMLVideoElement>(null);
 	useEffect(() => {
 
+		/**
+		 * Manual disconnect
+		 */
+		if (piCameraRef.current != null && refreshConnection == 4) {
+
+			piCameraRef.current.terminate();
+			setIsConnected(false);
+			setIsLive(false);
+			setRefreshConnection(3);
+			return;
+		}
+
 		if (refreshConnection == 3 || refreshConnection == 0) return;
 		else console.log('Manual connection refresh');
 
@@ -39,15 +51,18 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 			});
 
 			connection.onStream = (stream: MediaStream) => {
+
 				if(stream){
-					console.log("Video stream recieved")
+
+					console.log("Video stream received")
 					if (videoRef.current) {
-						console.log("")
+
 						videoRef.current.srcObject = stream ?? null;
 						setIsLive(true);
-						setRefreshConnection(2);
+						setRefreshConnection(0);
 					}
-				}else{
+				}
+				else{
 					console.log("Video stream stopped")
 				}
 				
@@ -64,7 +79,7 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 				console.log(`Connection state changed to ${state}`);
 
-				if (state === 'connected') {setIsConnected(true); setIsLive(true); setIsConnected(true), setIsLive(true); setRefreshConnection(0)};
+				if (state === 'connected') {setIsConnected(true); setRefreshConnection(0)};
 				if (state === 'failed' || state === 'disconnected' || state === 'closed') {setIsConnected(false); setIsLive(false); setRefreshConnection(2)};
 			};
 
