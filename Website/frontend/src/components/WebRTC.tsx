@@ -1,5 +1,5 @@
 import { ChannelId, PiCamera } from "picamera.js";
-import { useEffect, type RefObject } from "react";
+import { useEffect, type RefObject, useRef } from "react";
 
 interface WebRTCProps {
 
@@ -18,6 +18,7 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 				  :
 				  WebRTCProps) {
 
+	const videoRef = useRef<HTMLVideoElement>(null);
 	useEffect(() => {
 
 		/**
@@ -39,11 +40,10 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 		 * If dissconnected or forced reconnection
 		 */
 		if (!isConnected || refreshConnection == 1){
-			const videoRef = document.getElementById('piCameraVideoElement') as HTMLVideoElement | null;
 
 			const connection = new PiCamera({
 				deviceUid: 'Mekk',
-				mqttHost: '192.168.1.146',
+				mqttHost: '192.168.0.32',
 				mqttPath: '/mqtt',
 				mqttPort: 8443,
 				ipcMode: 'reliable',
@@ -52,15 +52,20 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 			connection.onStream = (stream: MediaStream) => {
 
-				console.log('Stream received from Pi')
+				if(stream){
 
-				if (videoRef) {
+					console.log("Video stream received")
+					if (videoRef.current) {
 
-					videoRef.srcObject = stream ?? null;
-					console.log('Video element for stream found')
-					setIsLive(true);
-					setRefreshConnection(0);
+						videoRef.current.srcObject = stream ?? null;
+						setIsLive(true);
+						setRefreshConnection(0);
+					}
 				}
+				else{
+					console.log("Video stream stopped")
+				}
+				
 			};
 
 			connection.onTimeout = () => {
@@ -85,6 +90,7 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 			connection.onMessage = (message: string) => {
 				setResponseMessage(message);
+				console.log(message);
 			}
 
 			connection.connect();
@@ -94,6 +100,8 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 	return (
 		<video
+		className="rounded-xl"
+		ref={videoRef}
 		id="piCameraVideoElement"
 		autoPlay
 		playsInline

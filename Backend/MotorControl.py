@@ -1,5 +1,5 @@
 import RPi.GPIO as GPIO
-from time import sleep
+
 
 # Motor pin setup
 LEFT_FORWARD = 8
@@ -9,16 +9,21 @@ RIGHT_BACKWARD = 21
 ENA = 25
 ENB = 19
 
-GPIO.setmode(GPIO.BCM)
-GPIO.setwarnings(False)
+pwm_left = None
+pwm_right = None
 
-GPIO.setup([LEFT_FORWARD, LEFT_BACKWARD, RIGHT_FORWARD, RIGHT_BACKWARD, ENA, ENB], GPIO.OUT)
+def intialSetUp(): 
+    GPIO.setmode(GPIO.BCM)
+    GPIO.setwarnings(False)
+    
+def setup():
+    global pwm_left, pwm_right
+    GPIO.setup([LEFT_FORWARD, LEFT_BACKWARD, RIGHT_FORWARD, RIGHT_BACKWARD, ENA, ENB], GPIO.OUT)
 
-# PWM setup
-pwm_left = GPIO.PWM(ENA, 1000)
-pwm_right = GPIO.PWM(ENB, 1000)
-pwm_left.start(100)
-pwm_right.start(100)
+    pwm_left = GPIO.PWM(ENA, 1000)
+    pwm_right = GPIO.PWM(ENB, 1000)
+    pwm_left.start(100)
+    pwm_right.start(100)
 
 def stop():
     GPIO.output([LEFT_FORWARD, LEFT_BACKWARD, RIGHT_FORWARD, RIGHT_BACKWARD], False)
@@ -52,3 +57,4 @@ def cleanup():
     pwm_left.stop()
     pwm_right.stop()
     GPIO.cleanup()
+
