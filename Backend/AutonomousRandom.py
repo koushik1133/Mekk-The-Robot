@@ -4,10 +4,7 @@ import asyncio
 
 async def autonomousExplore():
     print("Autonomous Exploration Started")
-    motor.intialSetUp()
-    motor.setup()
-    await sensor.setup()
-    
+     
     try:
         while True:
             distances =await sensor.get_all_distances()

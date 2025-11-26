@@ -6,6 +6,17 @@ from AutonomousRandom import autonomousExplore
 from IpcClient import ipc
 from enum import Enum
 
+
+# {
+#     type: motor
+#     command: left|right|front|back
+# }
+# {
+#     type: mode
+#     command: autonomous|manual
+# }
+
+
 class Mode(Enum):
     AutoExplore = "autonomous"
     Manual = "manual"
@@ -26,7 +37,7 @@ async def motor_processor():
         if current_mode != Mode.Manual:
             continue
 
-        direction = cmd.get("type")
+        direction = cmd.get("command")
         print(f"Executing motor command: {direction}")
 
         if direction == "front":
@@ -47,7 +58,7 @@ async def mode_processor():
     global current_mode
     while True:
         cmd = await mode_queue.get()
-        requested_mode = cmd.get("type")
+        requested_mode = cmd.get("command")
         print(f"Switching mode to: {requested_mode}")
 
         # Clear motor queue when mode changes
@@ -63,7 +74,7 @@ async def mode_processor():
                 await asyncio.sleep(0.1) 
 
 async def handler(msg: Dict):
-        cmd_type = msg.get("command")
+        cmd_type = msg.get("type")
 
         if cmd_type == "motor":
             await motor_queue.put(msg)

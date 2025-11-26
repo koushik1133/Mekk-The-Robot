@@ -176,28 +176,28 @@ function DisplayLiveCamera({ piCameraRef, isConnected, setIsConnected, sendComma
         setIsKeyDown(true);
         console.log("W");
         console.log('Command send attempt: move forward');
-        sendCommand('{"type": "movement", "command": "move_forward"}');
+        sendCommand('{"type": "motor", "command": "front"}');
         break;
       case 1:
         setIsPressedA(true);
         setIsKeyDown(true);
         console.log("A");
         console.log('Command send attempt: move left');
-        sendCommand('{"type": "movement", "command": "move_left"}');
+        sendCommand('{"type": "motor", "command": "left"}');
         break;
       case 2:
         setIsPressedD(true);
         setIsKeyDown(true);
         console.log("D");
         console.log('Command send attempt: move right');
-        sendCommand('{"type": "movement", "command": "move_right"}');
+        sendCommand('{"type": "motor", "command": "right"}');
         break;
       case 3:
         setIsPressedS(true);
         setIsKeyDown(true);
         console.log("S");
         console.log('Command send attempt: move backward');
-        sendCommand('{"type": "movement", "command": "move_backward"}');
+        sendCommand('{"type": "motor", "command": "back"}');
         break;
       default:
         break;
@@ -509,7 +509,7 @@ function DisplayManualAutomatic({ isConnected, sendCommand, setRobotLog } : Disp
               isConnected ? 
                 (manualAutomatic ? 
                   (() => {
-                    sendCommand(`{"type": "exploration_mode", "command": "toggle_automatic"}`);
+                    sendCommand(`{"type": "mode", "command": "autonomous"}`);
                     setRobotLog((prevLog) => ({
                       ...prevLog,
                       textLog: [...prevLog.textLog, 
@@ -518,7 +518,7 @@ function DisplayManualAutomatic({ isConnected, sendCommand, setRobotLog } : Disp
                   })()
                   :
                   (() => {
-                    sendCommand(`{"type": "exploration_mode", "command": "toggle_manual"}`);
+                    sendCommand(`{"type": "mode", "command": "manual"}`);
                     setRobotLog((prevLog) => ({
                       ...prevLog,
                       textLog: [...prevLog.textLog, 

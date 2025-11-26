@@ -48,26 +48,3 @@ async def get_all_distances():
         await asyncio.sleep(0.05)
     return distances
 
-
-
-# Test
-# try:
-#     while True:
-#         for direction, pins in sensors.items():
-#             dist = measure_distance(pins["TRIG"], pins["ECHO"])
-#             if dist is not None:
-#                 distances[direction] = dist
-#                 print(f"{direction.capitalize()} Distance: {dist} cm")
-#             else:
-#                 print(f"{direction.capitalize()} Distance: Timeout or No Reading")
-#             time.sleep(0.1)  # short pause between sensors
-
-#         # Optional: print all distances together
-#         print(f"All Distances: {distances}\n")
-#         #time.sleep(0.5)  # small delay before repeating
-
-# except KeyboardInterrupt:
-#     print("\nMeasurement stopped by user.")
-
-# finally:
-#     GPIO.cleanup()

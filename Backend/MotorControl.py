@@ -20,8 +20,8 @@ def setup():
     global pwm_left, pwm_right
     GPIO.setup([LEFT_FORWARD, LEFT_BACKWARD, RIGHT_FORWARD, RIGHT_BACKWARD, ENA, ENB], GPIO.OUT)
 
-    pwm_left = GPIO.PWM(ENA, 1000)
-    pwm_right = GPIO.PWM(ENB, 1000)
+    pwm_left = GPIO.PWM(ENA, 3000)
+    pwm_right = GPIO.PWM(ENB, 3000)
     pwm_left.start(100)
     pwm_right.start(100)
 
