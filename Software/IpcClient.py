@@ -1,4 +1,5 @@
 import asyncio, json 
+from CommandHandler import handler 
 
 class WebRTC:
     def __init__(self,socket_path:str):
@@ -35,7 +36,7 @@ class WebRTC:
                 try:
                     msg=json.loads(data.decode())
                     print("received:",msg)
-                    #handler
+                    handler(msg)                   
 
                 except json.JSONDecodeError:
                     print("Invalid JSON:",data)
