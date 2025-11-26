@@ -35,6 +35,7 @@ class WebRTC:
                 try:
                     msg=json.loads(data.decode())
                     print("received:",msg)
+                    #handler
 
                 except json.JSONDecodeError:
                     print("Invalid JSON:",data)
