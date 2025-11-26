@@ -8,11 +8,10 @@ from enum import Enum
 
 class Mode(Enum):
     AutoExplore = "autonomous"
-    Manual ="manual"
+    Manual = "manual"
 
 motor_queue = None
 mode_queue= None
-
 current_mode=None
 
 def setup():
@@ -20,8 +19,7 @@ def setup():
     motor_queue = asyncio.Queue()
     mode_queue = asyncio.Queue()
     current_mode = Mode.Manual
-
-
+    
 async def motor_processor():
     while True:
         cmd = await motor_queue.get()
@@ -42,7 +40,6 @@ async def motor_processor():
         else:
             motor.stop()
 
-        # Example: each command runs for 0.3s
         await asyncio.sleep(0.3)
         motor.stop()
 
@@ -67,7 +64,7 @@ async def mode_processor():
 
 async def handler(msg: Dict):
         cmd_type = msg.get("command")
-        
+
         if cmd_type == "motor":
             await motor_queue.put(msg)
         elif cmd_type == "mode":
