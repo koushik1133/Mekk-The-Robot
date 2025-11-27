@@ -68,6 +68,8 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
    * 0-connection established 1-establishing connection 2-connection timeout 3-waiting for input 4-disconnect
    */
   const [refreshConnection, setRefreshConnection] = useState<number>(3);
+  const [responseMessage, setResponseMessage] = useState<string>("");
+  const [manualAutonomous, setManualAutonomous] = useState<boolean>(true);
 
   const piCameraRef = useRef<PiCamera | null>(null);
   const [isConnected, setIsConnected] = useState<boolean>(false);
@@ -96,7 +98,7 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
         <div className="live-camera-container flex flex-[2.3] shadow-md rounded-xl">
           <DisplayLiveCamera piCameraRef={piCameraRef} isConnected={isConnected} setIsConnected={setIsConnected}
                              sendCommand={sendCommand} isTextAreaFocus={isTextAreaFocus} refreshConnection={refreshConnection}
-                             setRefreshConnection={setRefreshConnection} userCommand={userCommand}/>
+                             setRefreshConnection={setRefreshConnection} setResponseMessage={setResponseMessage} manualAutonomous={manualAutonomous}/>
         </div>
         <div className="p-3" />
         <div
@@ -107,13 +109,15 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
           <DisplayNearestObject />
           <div className="p-2" />
           <DisplayCommandBar userCommand={userCommand} setUserCommand={setUserCommand} setRobotLog={setRobotLog} 
-                             setIsTextAreaFocus={setIsTextAreaFocus} sendCommand={sendCommand}/>
+                             setIsTextAreaFocus={setIsTextAreaFocus} sendCommand={sendCommand} responseMessage={responseMessage}
+                             setResponseMessage={setResponseMessage} manualAutonomous={manualAutonomous}/>
         </div>
       </div>
       <div className="p-3" />
       <div className="connect-disconnect-container">
         <DisplayConnectDisconnect refreshConnection={refreshConnection} setRefreshConnection={setRefreshConnection} setRobotLog={setRobotLog}
-                                  isConnected={isConnected} sendCommand={sendCommand}/>
+                                  isConnected={isConnected} sendCommand={sendCommand} responseMessage={responseMessage}
+                                  manualAutonomous={manualAutonomous} setManualAutonomous={setManualAutonomous}/>
       </div>
     </div>
   );
@@ -127,16 +131,18 @@ interface DisplayLiveCameraProps {
   isTextAreaFocus: boolean;
   refreshConnection: number;
   setRefreshConnection: React.Dispatch<React.SetStateAction<number>>;
-  userCommand: CommandBarData;
+  setResponseMessage: (response: string) => void;
+  manualAutonomous: boolean;
 }
 
 function DisplayLiveCamera({ piCameraRef, isConnected, setIsConnected, sendCommand, 
-                             isTextAreaFocus, refreshConnection, setRefreshConnection, userCommand }
+                             isTextAreaFocus, refreshConnection, setRefreshConnection,
+                             setResponseMessage, manualAutonomous }
                              :
                              DisplayLiveCameraProps) {
 
   const [isLive, setIsLive] = useState<boolean>(false);
-  const [responseMessage, setResponseMessage] = useState<string | undefined>();
+  
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -167,6 +173,7 @@ function DisplayLiveCamera({ piCameraRef, isConnected, setIsConnected, sendComma
 
   const handlePress = (button: number) => {
 
+    if (manualAutonomous == false) return;
     // prevent continuous input on key hold
     if (isKeyDown) return;
 
@@ -206,6 +213,8 @@ function DisplayLiveCamera({ piCameraRef, isConnected, setIsConnected, sendComma
 
   const handleRelease = (button: number) => {
 
+    if (manualAutonomous == false) return;
+
     switch (button) {
       case 0:
         setIsPressedW(false);
@@ -229,6 +238,8 @@ function DisplayLiveCamera({ piCameraRef, isConnected, setIsConnected, sendComma
   }
 
   useEffect(() => {
+
+    if (manualAutonomous == false) return;
 
     if (isTextAreaFocus) return;
 
@@ -292,7 +303,7 @@ function DisplayLiveCamera({ piCameraRef, isConnected, setIsConnected, sendComma
         >
           <p>LIVE</p>
         </div>
-        <div className="robot-movement-commands-container absolute bottom-[10px] left-[10px] flex-col
+        {manualAutonomous && <div className="robot-movement-commands-container absolute bottom-[10px] left-[10px] flex-col
                         text-white bg-[#2e2e2e] text-3xl p-2 items-center flex rounded-xl shadow-md">
             <button className={`p-2 border-1 rounded-md w-[50px] hover:bg-white hover:text-black ease-in-out
                               transition duration-100 cursor-pointer shadow-md h-[50px]
@@ -345,7 +356,7 @@ function DisplayLiveCamera({ piCameraRef, isConnected, setIsConnected, sendComma
                     onMouseLeave={() => handleRelease(3)}>
               S
             </button>
-        </div>
+        </div>}
 
         {isLive ? (
           <>
@@ -429,9 +440,14 @@ type DisplayCommandBarProps = {
   setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
   setIsTextAreaFocus: React.Dispatch<React.SetStateAction<boolean>>;
   sendCommand: (command: string) => void;
+  responseMessage: string;
+  setResponseMessage: (response: string) => void;
+  manualAutonomous: boolean;
 };
 
-function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsTextAreaFocus, sendCommand }
+function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog,
+                             setIsTextAreaFocus, sendCommand, responseMessage,
+                             setResponseMessage, manualAutonomous }
                             :
                             DisplayCommandBarProps) {
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -441,6 +457,34 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
     // debug
     //console.log(e.target.value);
   };
+
+  useEffect(() => {
+
+    if (responseMessage.trim() === ""){
+      console.log("response string is empty")
+    }
+    else {
+
+      try {
+        const jsonObject = JSON.parse(responseMessage)
+
+        if (jsonObject.type == "log") {
+          console.log(`Receive log jsonObject: type: ${jsonObject.type}, command: ${jsonObject.command}`)
+
+          setRobotLog((prevLog) => ({
+            ...prevLog,
+            textLog: [...prevLog.textLog, 
+                      `${new Date().toLocaleTimeString()} - ${jsonObject.command}`],
+          }));
+        }
+        setResponseMessage("")
+      } catch (error) {
+        console.error("Error parsing JSON:", error)
+      }
+
+        
+    }
+  }, [responseMessage])
 
   const [sendIsPressed, setSendIsPressed] = useState(false);
 
@@ -453,14 +497,14 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
         className="bg-white px-2 w-full rounded-md m-1 p-2"
         name="textCommand"
         value={userCommand.textCommand}
-        placeholder="Type your robot commands here"
+        placeholder={manualAutonomous ? "Switch to autonomous mode to use robot commands" : "Type your robot commands here"}
         onChange={handleChange}
         required
         onFocus={() => {setIsTextAreaFocus(true); console.log("focus true")}}
         onBlur={() => {setIsTextAreaFocus(false); console.log("focus false")}}
       />
 
-      <button className={`absolute right-[4px] bottom-[4px] bg-[#2e2e2e] p-2 px-4 text-white 
+      {manualAutonomous == false && <button className={`absolute right-[4px] bottom-[4px] bg-[#2e2e2e] p-2 px-4 text-white 
                          rounded-md cursor-pointer hover:bg-white hover:text-black border-1
                          transition ease-in-out duration-100 text-md
                          ${sendIsPressed ?
@@ -475,7 +519,7 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
                 setRobotLog((prevLog) => ({
                   ...prevLog,
                   textLog: [...prevLog.textLog, 
-                            `${new Date().toLocaleTimeString()} - User Command: ${userCommand.textCommand}`],
+                            `${new Date().toLocaleTimeString()} - User command: ${userCommand.textCommand}`],
                 }));
                 setUserCommand({
                   textCommand: '',
@@ -483,37 +527,76 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog, setIsText
                 sendCommand(`{"type": "instruction", "command": "${userCommand.textCommand}"}`)
               }}>
         Send
-      </button>
+      </button>}
     </div>
   );
 }
 
-interface DisplayManualAutomaticProps {
+interface DisplayManualAutonomousProps {
   isConnected: boolean;
   sendCommand: (command: string) => void;
   setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
+  responseMessage: string;
+  manualAutonomous: boolean;
+  setManualAutonomous: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
-function DisplayManualAutomatic({ isConnected, sendCommand, setRobotLog } : DisplayManualAutomaticProps){
+function DisplayManualAutonomous({ isConnected, sendCommand, setRobotLog, responseMessage,
+                                   manualAutonomous, setManualAutonomous }
+                                   :
+                                   DisplayManualAutonomousProps){
 
-  let manualAutomatic = false;
+  useEffect(() => {
+
+    if (responseMessage.trim() === ""){
+      console.log("response string is empty")
+    }
+    else {
+
+      try {
+        const jsonObject = JSON.parse(responseMessage)
+
+          if (jsonObject.type == "mode") {
+
+            console.log(`Receive mode jsonObject: type: ${jsonObject.type} command: ${jsonObject.command}`)
+
+            if (jsonObject.command == "manual"){
+              setManualAutonomous(true)
+            }
+            else if (jsonObject.command == "autonomous") {
+              console.log(`Changing mode to autonomous with command: ${jsonObject.command}`)
+              setManualAutonomous(false)
+            }
+
+            setRobotLog((prevLog) => ({
+              ...prevLog,
+              textLog: [...prevLog.textLog, 
+                        `${new Date().toLocaleTimeString()} - Exploration mode switched to ${jsonObject.command}`],
+            }));
+        }
+      } catch (error) {
+        console.error("Error parsing JSON:", error)
+      }
+    }
+  }, [responseMessage])
+
   const [isHovering, setIsHovering] = useState<boolean>(false);
 
   return (
-    <button className={`border-1 text-black w-[244px] p-2 text-xl rounded-md cursor-pointer 
+    <button className={`border-1 text-black w-[267px] p-2 text-xl rounded-md cursor-pointer 
                         top-0 hover:bg-white hover:text-[#5496ff] transition
                         duration-200 ease-in-out px-5 shadow-md`}
             onMouseEnter={() => setIsHovering(true)}
             onMouseLeave={() => setIsHovering(false)}
             onClick={() => {
               isConnected ? 
-                (manualAutomatic ? 
+                (manualAutonomous ? 
                   (() => {
                     sendCommand(`{"type": "mode", "command": "autonomous"}`);
                     setRobotLog((prevLog) => ({
                       ...prevLog,
                       textLog: [...prevLog.textLog, 
-                                `${new Date().toLocaleTimeString()} - Changing to automatic exploration`],
+                                `${new Date().toLocaleTimeString()} - Changing to autonomous exploration`],
                     }));
                   })()
                   :
@@ -529,7 +612,7 @@ function DisplayManualAutomatic({ isConnected, sendCommand, setRobotLog } : Disp
               :
               console.log("Not connected for exploration mode toggle")
             }}>
-      {isHovering ? "Change Mode?" : manualAutomatic ? "Manual Exploration" : "Automatic Exploration"}
+      {isHovering ? "Change Mode?" : manualAutonomous ? "Manual Exploration" : "Autonomous Exploration"}
     </button>
   )
 }
@@ -540,10 +623,14 @@ interface DisplayConnectDisconnectProps {
   setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
   isConnected: boolean;
   sendCommand: (command: string) => void;
+  responseMessage: string;
+  manualAutonomous: boolean;
+  setManualAutonomous: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection, setRobotLog,
-                                    isConnected, sendCommand }
+                                    isConnected, sendCommand, responseMessage,
+                                    manualAutonomous, setManualAutonomous }
                                     :
                                     DisplayConnectDisconnectProps) {
   enum ConnectionStatus {
@@ -599,7 +686,8 @@ function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection, set
         </p>
       </div>
       <div className="connect-disconnect-btn-container absolute right-0">
-        <DisplayManualAutomatic isConnected={isConnected} sendCommand={sendCommand} setRobotLog={setRobotLog}/>
+        <DisplayManualAutonomous isConnected={isConnected} sendCommand={sendCommand} setRobotLog={setRobotLog}
+                                 responseMessage={responseMessage} manualAutonomous={manualAutonomous} setManualAutonomous={setManualAutonomous}/>
         <span className="p-2"/>
         <button className=" border-1 bg-[#00ad2e] text-white
                             p-2 text-xl rounded-md cursor-pointer top-0
