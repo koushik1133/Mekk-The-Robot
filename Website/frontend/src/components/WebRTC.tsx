@@ -85,12 +85,12 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 			connection.onDatachannel = (id: ChannelId) => {
 
-				if (id === ChannelId.Reliable) connection.sendMessage('Website established reliable channel')
+				// if (id === ChannelId.Reliable) connection.sendMessage('Website established reliable channel')
 			}
 
 			connection.onMessage = (message: string) => {
 				setResponseMessage(message);
-				console.log(message);
+				console.log(`Getting onMessage ${message}`);
 			}
 
 			connection.connect();
