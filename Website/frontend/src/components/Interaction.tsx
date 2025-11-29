@@ -633,13 +633,17 @@ function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection, set
                                     manualAutonomous, setManualAutonomous }
                                     :
                                     DisplayConnectDisconnectProps) {
-  enum ConnectionStatus {
-    Disconnected,
-    Connecting,
-    Connected
-  }
 
-  const connectionColor = ["#fc030b", "#fcb103", "#03fc52"];
+  const ConnectionStatus = {
+  Disconnected: "Disconnected",
+  Connecting: "Connecting",
+  Connected: "Connected"
+  } as const;
+
+  type ConnectionStatus = typeof ConnectionStatus[keyof typeof ConnectionStatus];
+
+
+  const connectionColor = { Disconnected:"#fc030b",Connecting: "#fcb103", Connected:"#03fc52"};
   const [currentConnection, setCurrentConnection] = useState<ConnectionStatus>(ConnectionStatus.Disconnected);
 
   useEffect(() => {
