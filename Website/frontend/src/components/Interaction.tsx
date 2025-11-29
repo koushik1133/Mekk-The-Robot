@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, type RefObject } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import SRLogo from '../assets/logo/SimpleRobotLogo.svg';
 import { useNavigate } from "react-router-dom";
 import { PiCamera } from 'picamera.js';
