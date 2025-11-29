@@ -2,8 +2,7 @@ import asyncio
 from typing import Dict
 import MotorControl as motor
 import ObstaclePrediction as sensor
-from AutonomousRandom import autonomousExplore
-from IpcClient import ipc
+from Autonomous import autonomousExplore
 from enum import Enum
 
 
@@ -24,12 +23,13 @@ class Mode(Enum):
 motor_queue = None
 mode_queue= None
 current_mode=None
-
-def setup():
+ipc = None
+def setup(ipc_client):
     global motor_queue, mode_queue, current_mode
     motor_queue = asyncio.Queue()
     mode_queue = asyncio.Queue()
     current_mode = Mode.Manual
+    ipc = ipc_client
     
 async def motor_processor():
     while True:
@@ -42,16 +42,20 @@ async def motor_processor():
 
         if direction == "front":
             motor.move_forward()
+            await asyncio.sleep(0.25)
         elif direction == "back":
             motor.move_backward()
+            await asyncio.sleep(0.25)
         elif direction == "left":
             motor.move_left()
+            await asyncio.sleep(0.7)
         elif direction == "right":
             motor.move_right()
+            await asyncio.sleep(0.7)
         else:
             motor.stop()
-
-        await asyncio.sleep(0.3)
+        
+        await ipc.send({"type":"log", "command": "Robot moved "+direction})
         motor.stop()
 
 async def mode_processor():
@@ -66,6 +70,8 @@ async def mode_processor():
             motor_queue.get_nowait()
 
         current_mode = requested_mode
+        await ipc.send({"type":"mode", "command": requested_mode})
+
 
         if current_mode == "autonomous":
             # Run autonomous loop until mode changes

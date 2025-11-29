@@ -10,7 +10,7 @@ async def main():
     print("IPC connected!")
 
     #handler setup
-    setup()
+    setup(ipc)
 
     motor.intialSetUp()
     motor.setup()
@@ -20,7 +20,7 @@ async def main():
         tasks = [
             asyncio.create_task(motor_processor()),
             asyncio.create_task(mode_processor()),
-            asyncio.create_task(handler())
+            asyncio.create_task(ipc.reciever())
         ]
         await asyncio.gather(*tasks)
     except KeyboardInterrupt:

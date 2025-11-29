@@ -14,7 +14,6 @@ class WebRTC:
             try:
                 self.reader, self.writer= await asyncio.open_unix_connection(self.path)
                 print("IPC connection Established")
-                asyncio.create_task(self.reciever())
                 return
             except (ConnectionRefusedError, FileNotFoundError):
                 print("Failed, trying again!")
