@@ -1,10 +1,6 @@
 import asyncio
 from enum import Enum
 
-class Mode(Enum):
-    AutoExplore = "autonomous"
-    Manual = "manual"
-
 class ModeController:
     def _init__(self):
         self.current_mode=None
@@ -31,3 +27,26 @@ class ModeController:
             self.current_mode = mode
             
             self.current_task = asyncio.create_task(task())
+
+
+# To control how commands are given to robot (web or voice), where voice prioritized
+class MediumController:
+    def __init__(self):
+        self.Medium = None             
+        self.lock = asyncio.Lock()     
+
+    async def acquire(self, requester):
+        async with self.lock:
+            if requester == "voice":
+                self.Medium = "voice"
+                return True
+
+            if self.Medium != "voice":
+                self.Medium = "web"
+                return True
+
+            return False
+
+    async def release(self, requester):
+        if self.Medium == requester:
+            self.Medium = None

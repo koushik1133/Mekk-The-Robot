@@ -3,7 +3,7 @@ from IpcClient import WebRTC
 from CommandHandler import setup, handler
 import MotorControl as motor
 import ObstaclePrediction as sensor
-from Controller import Mode, ModeController
+from Controller import ModeController
 
 async def main():
     #To ensure all modules use one instance (Singleton Pattern)

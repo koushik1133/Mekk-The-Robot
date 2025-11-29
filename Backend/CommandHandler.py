@@ -3,7 +3,7 @@ from typing import Dict
 import MotorControl as motor
 import ObstaclePrediction as sensor
 from Autonomous import autonomousExplore
-from Backend.Controller import Mode, ModeController
+from Backend.Controller import ModeController
 
 
 motor_queue = None
@@ -53,7 +53,7 @@ async def Autonomous():
       await asyncio.sleep(0.1)
 
 
-async def handler(msg: Dict, mc: ModeController):
+async def web_handler(msg: Dict, mc: ModeController):
         cmd_type = msg.get("type")
 
         if cmd_type == "motor":
@@ -68,3 +68,4 @@ async def handler(msg: Dict, mc: ModeController):
                 print("Unknown Mode requested")
         else:
             print("Unknown command:", msg)
+
