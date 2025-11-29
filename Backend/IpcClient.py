@@ -1,6 +1,6 @@
 import asyncio, json 
 from CommandHandler import web_handler 
-from Controller import ModeController
+from Controller import ModeController, MediumController
 
 class WebRTC:
     def __init__(self,socket_path:str):
@@ -29,7 +29,7 @@ class WebRTC:
             await self.writer.drain()
             print(f"sent:{msg.strip()}")
     
-    async def reciever(self, mc:ModeController):
+    async def reciever(self, mc:ModeController, medc:MediumController):
         try:
             while True:
                 data= await self.reader.read(1024)
@@ -39,6 +39,10 @@ class WebRTC:
                 try:
                     msg=json.loads(data.decode())
                     print("received:",msg)
+                    has_control=await medc.acquire("web")
+                    if not has_control:
+                        self.send({"type":"log", "command": "Robot busy performing voice command"})
+                        continue
                     web_handler(msg, mc)                   
 
                 except json.JSONDecodeError:
