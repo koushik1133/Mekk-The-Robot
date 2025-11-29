@@ -1,10 +1,15 @@
 import asyncio
-from IpcClient import ipc
-from CommandHandler import setup,motor_processor, mode_processor, handler
+from IpcClient import WebRTC
+from CommandHandler import setup, handler
 import MotorControl as motor
 import ObstaclePrediction as sensor
+from Controller import Mode, ModeController
 
 async def main():
+    #To ensure all modules use one instance (Singleton Pattern)
+    ipc = WebRTC("/tmp/pi-webrtc-ipc.sock")
+    mc = ModeController()
+
     # Start connection
     await ipc.connect()
     print("IPC connected!")
@@ -15,14 +20,20 @@ async def main():
     motor.intialSetUp()
     motor.setup()
     await sensor.setup()
-  
+
+    await mc.set_mode(ipc, "manual")
+    print(f"Current Mode: Manual")
+    await asyncio.sleep(0.2)
+
+
+
     try:
         tasks = [
-            asyncio.create_task(motor_processor()),
-            asyncio.create_task(mode_processor()),
-            asyncio.create_task(ipc.reciever())
+            asyncio.create_task(ipc.reciever(mc))
         ]
         await asyncio.gather(*tasks)
+
+
     except KeyboardInterrupt:
         print("Stopping robot...")
     finally:

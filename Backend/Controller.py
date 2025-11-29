@@ -11,7 +11,7 @@ class ModeController:
         self.current_task =None
         self.lock= asyncio.Lock()
 
-    async def set_mode(self, mode, task):
+    async def set_mode(self,ipc, mode:str, task):
         #To ensure serilized behaviour of mode changes
         async with self.lock:
             if self.current_task and not self.current_task.done():
@@ -24,8 +24,10 @@ class ModeController:
                 except asyncio.CancelledError:
                     print(f"{self.current_mode} mode cancelled")
 
-            #switch mode
-            self.current_mode = mode
-            print(f"Switched to {mode} mode")
+                print(f"Switched to {mode} mode")
+                await ipc.send({"type":"mode", "command": mode})               
 
+            #switch/set mode
+            self.current_mode = mode
+            
             self.current_task = asyncio.create_task(task())

@@ -1,5 +1,6 @@
 import asyncio, json 
 from CommandHandler import handler 
+from Controller import ModeController
 
 class WebRTC:
     def __init__(self,socket_path:str):
@@ -28,7 +29,7 @@ class WebRTC:
             await self.writer.drain()
             print(f"sent:{msg.strip()}")
     
-    async def reciever(self):
+    async def reciever(self, mc:ModeController):
         try:
             while True:
                 data= await self.reader.read(1024)
@@ -38,15 +39,13 @@ class WebRTC:
                 try:
                     msg=json.loads(data.decode())
                     print("received:",msg)
-                    handler(msg)                   
+                    handler(msg, mc)                   
 
                 except json.JSONDecodeError:
                     print("Invalid JSON:",data)
         except Exception as e:
             print("ipc error", e)
 
-#To ensure all modules use one instance (Singleton Pattern)
-ipc = WebRTC("/tmp/pi-webrtc-ipc.sock")
 
 
 

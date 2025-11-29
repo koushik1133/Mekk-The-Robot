@@ -3,36 +3,29 @@ from typing import Dict
 import MotorControl as motor
 import ObstaclePrediction as sensor
 from Autonomous import autonomousExplore
-from ModeController import Mode
-
-# {
-#     type: motor
-#     command: left|right|front|back
-# }
-# {
-#     type: mode
-#     command: autonomous|manual
-# }
-
+from Backend.Controller import Mode, ModeController
 
 
 motor_queue = None
-mode_queue= None
-current_mode=None
 ipc = None
 def setup(ipc_client):
-    global motor_queue, mode_queue, current_mode
+    global ipc, motor_queue
     motor_queue = asyncio.Queue()
-    mode_queue = asyncio.Queue()
-    current_mode = Mode.Manual
-    ipc = ipc_client
-    
-async def motor_processor():
+    ipc = ipc_client   
+
+
+async def drain_queue(q: asyncio.Queue):
+    while not q.empty():
+        try:
+            q.get_nowait()
+            q.task_done()
+        except asyncio.QueueEmpty:
+            break
+
+async def Manual():
     while True:
         cmd = await motor_queue.get()
-        if current_mode != Mode.Manual:
-            continue
-
+       
         direction = cmd.get("command")
         print(f"Executing motor command: {direction}")
 
@@ -54,33 +47,24 @@ async def motor_processor():
         await ipc.send({"type":"log", "command": "Robot moved "+direction})
         motor.stop()
 
-async def mode_processor():
-    global current_mode
+async def Autonomous():
     while True:
-        cmd = await mode_queue.get()
-        requested_mode = cmd.get("command")
-        print(f"Switching mode to: {requested_mode}")
-
-        # Clear motor queue when mode changes
-        while not motor_queue.empty():
-            motor_queue.get_nowait()
-
-        current_mode = requested_mode
-        await ipc.send({"type":"mode", "command": requested_mode})
+      autonomousExplore()
+      await asyncio.sleep(0.1)
 
 
-        if current_mode == "autonomous":
-            # Run autonomous loop until mode changes
-            while current_mode == "autonomous":
-                await autonomousExplore()
-                await asyncio.sleep(0.1) 
-
-async def handler(msg: Dict):
+async def handler(msg: Dict, mc: ModeController):
         cmd_type = msg.get("type")
 
         if cmd_type == "motor":
             await motor_queue.put(msg)
         elif cmd_type == "mode":
-            await mode_queue.put(msg)
+            cmd = msg.get("command")
+            if cmd == "autonomous":
+                await mc.set_mode(ipc,cmd,Autonomous)
+            elif cmd == "manual":
+                await mc.set_mode(ipc,cmd,Manual)
+            else:
+                print("Unknown Mode requested")
         else:
             print("Unknown command:", msg)
