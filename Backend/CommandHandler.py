@@ -3,8 +3,7 @@ from typing import Dict
 import MotorControl as motor
 import ObstaclePrediction as sensor
 from Autonomous import autonomousExplore
-from enum import Enum
-
+from ModeController import Mode
 
 # {
 #     type: motor
@@ -16,9 +15,6 @@ from enum import Enum
 # }
 
 
-class Mode(Enum):
-    AutoExplore = "autonomous"
-    Manual = "manual"
 
 motor_queue = None
 mode_queue= None
