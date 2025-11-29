@@ -1,10 +1,11 @@
 import asyncio
 from IpcClient import WebRTC
-from CommandHandler import setup, handler
+from CommandHandler import setup, Manual
 import MotorControl as motor
 import ObstaclePrediction as sensor
 from Controller import ModeController, MediumController
 from concurrent.futures import ThreadPoolExecutor
+from ExecUtil import run_webrtc_script, stream_webrtc_process
 
 async def main():
     loop = asyncio.get_running_loop()
@@ -13,11 +14,14 @@ async def main():
     executor = ThreadPoolExecutor(max_workers=2)
     loop.set_default_executor(executor)
 
-  
-    #To ensure all modules use one instance (Singleton Pattern)
+     #To ensure all modules use one instance (Singleton Pattern)
     ipc = WebRTC("/tmp/pi-webrtc-ipc.sock")
     mc = ModeController()
     medc= MediumController()
+
+    #Pi WebRTC 
+    proc = await run_webrtc_script()
+    webrtc_task = asyncio.create_task(stream_webrtc_process(proc))
 
     # Start connection
     await ipc.connect()
@@ -26,21 +30,19 @@ async def main():
     #handler setup
     setup(ipc)
 
-    motor.intialSetUp()
+    motor.initialSetUp()
     motor.setup()
     await sensor.setup()
 
-    await mc.set_mode(ipc, "manual")
+    await mc.set_mode(ipc, "manual", Manual)
     print(f"Current Mode: Manual")
     await asyncio.sleep(0.2)
 
-
-
     try:
         tasks = [
-            asyncio.create_task(ipc.reciever(mc,medc))
+            asyncio.create_task(ipc.reciever(mc,medc))        
         ]
-        await asyncio.gather(*tasks)
+        await asyncio.gather(webrtc_task, *tasks)
 
 
     except KeyboardInterrupt:
