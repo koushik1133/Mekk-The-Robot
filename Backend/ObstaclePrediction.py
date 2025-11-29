@@ -19,7 +19,8 @@ async def setup():
 
 async def measure_distance(TRIG, ECHO):
     GPIO.output(TRIG, True)
-    await asyncio.sleep(0.00001)
+    #Trigger time need to precise where asyncio time is not
+    time.sleep(0.00001)
     GPIO.output(TRIG, False)
 
     pulse_start = time.time()
@@ -44,7 +45,36 @@ async def get_all_distances():
     distances = {}
     for name, pins in sensors.items():
         dist = await measure_distance(pins["TRIG"], pins["ECHO"])
+        i=0
+        while(i<3 and dist == -1):
+            dist =await measure_distance(pins["TRIG"], pins["ECHO"])
+            i +=1
         distances[name] = dist 
         await asyncio.sleep(0.05)
     return distances
 
+
+#Test
+async def main():
+    try:
+        GPIO.setmode(GPIO.BCM)
+        GPIO.setwarnings(False)
+
+        print("Setting up sensors...")
+        await setup()
+        print("Setup complete.")
+
+        while True:
+            distances = await get_all_distances()
+            print("Distances:", distances)
+            await asyncio.sleep(1)
+
+    except KeyboardInterrupt:
+        print("Stopped by user.")
+
+    finally:
+        GPIO.cleanup()
+        print("GPIO cleaned up.")
+
+if __name__ == "__main__":
+    asyncio.run(main())

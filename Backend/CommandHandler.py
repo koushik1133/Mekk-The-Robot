@@ -3,7 +3,7 @@ from typing import Dict
 import MotorControl as motor
 import ObstaclePrediction as sensor
 from Autonomous import autonomousExplore
-from Backend.Controller import ModeController
+from Controller import ModeController
 
 
 motor_queue = None
