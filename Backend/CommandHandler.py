@@ -97,14 +97,21 @@ async def web_handler(msg: Dict, mc: ModeController):
 # enque command item (dict/json):
 # dict = { "type" : "motor", "command" : right|left|back|front}
 # dict= { "type" : "find", "command" : "ObjectName"}
+# dict= { "type" : "follow", "command" : "ObjectName"}
 # dict = {"type" : "talk", "emotion" : happy|sad|angry|neutral|surprised, "response":"....."}
+# You should asynchrously listen to user commands and feed the llm and
+# add the json response as described to the list as follow: 
 # await voice_command_queue.put(dict)
 #
 #In addition I need following Utils:
 # 1) async def speak(text:str) -> to make robot respond
 # 2) async def getObjectsAt() -> simulate the detection model and should return list of object detected at that spot
+# 3) async def askLLM(text:str) -> should take user query you should append that to the default prompt with context 
+# details and feed to the llm and return the json object with fields like type, command, emotion. 
+# where all the json responses may not have emotion but should include default with neutral.
 # 
-#   
+# 4) For follow Me feature: 
+# asyn def followMe(objName:str)
 
 async def voice_handler(medc:MediumController):
     while True:

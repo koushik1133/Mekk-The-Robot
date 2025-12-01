@@ -38,12 +38,13 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 		/**
 		 * If dissconnected or forced reconnection
+		 *  host: window.location.hostname
 		 */
 		if (!isConnected || refreshConnection == 1){
 
 			const connection = new PiCamera({
 				deviceUid: 'Mekk',
-				mqttHost: '192.168.0.32',
+				mqttHost: "192.168.0.32",
 				mqttPath: '/mqtt',
 				mqttPort: 8443,
 				ipcMode: 'reliable',
