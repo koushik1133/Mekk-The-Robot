@@ -12,18 +12,18 @@ const Home: React.FC = () => {
         <div className="header-container flex items-center justify-center border-b-1 shadow-md p-1">
 				<span className="logo-container cursor-pointer">
 					<img
-						className="w-[100px] center "
+						className="w-[100px] center"
 						src={robotImg}>
 					</img> 
 				</span>
         <span className="px-2">Simple Robot</span>
 				</div>
-        <button
+        {/* <button
             onClick={() => navigate("/login")}
             className="px-6 py-2 mb-4 bg-black text-white rounded-lg hover:bg-gray-800 transition"
           >
             Login 
-          </button>
+          </button> */}
       </header>
 
       <main className="flex flex-col items-center">
