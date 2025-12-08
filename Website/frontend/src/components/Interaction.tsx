@@ -3,6 +3,8 @@ import SRLogo from '../assets/logo/SimpleRobotLogo.svg';
 import { useNavigate } from "react-router-dom";
 import { PiCamera } from 'picamera.js';
 import WebRTC from "../components/WebRTC"
+import { toast } from "react-toastify";
+import 'react-toastify/dist/ReactToastify.css'
 
 type CommandBarData = {
   textCommand: string;
@@ -69,7 +71,8 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
    */
   const [refreshConnection, setRefreshConnection] = useState<number>(3);
   const [responseMessage, setResponseMessage] = useState<string>("");
-  const [manualAutonomous, setManualAutonomous] = useState<boolean>(true);
+  // initially in autonoous state
+  const [manualAutonomous, setManualAutonomous] = useState<boolean>(false);
 
   const piCameraRef = useRef<PiCamera | null>(null);
   const [isConnected, setIsConnected] = useState<boolean>(false);
@@ -83,6 +86,7 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
 
     if (!isConnected) {
       console.log('Not connected for command sending');
+      toast.error("Not connected to robot for command sending")
       return;
     }
 
@@ -110,7 +114,7 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
           <div className="p-2" />
           <DisplayCommandBar userCommand={userCommand} setUserCommand={setUserCommand} setRobotLog={setRobotLog} 
                              setIsTextAreaFocus={setIsTextAreaFocus} sendCommand={sendCommand} responseMessage={responseMessage}
-                             setResponseMessage={setResponseMessage} manualAutonomous={manualAutonomous}/>
+                             setResponseMessage={setResponseMessage} manualAutonomous={manualAutonomous} isConnected={isConnected}/>
         </div>
       </div>
       <div className="p-3" />
@@ -443,11 +447,12 @@ type DisplayCommandBarProps = {
   responseMessage: string;
   setResponseMessage: (response: string) => void;
   manualAutonomous: boolean;
+  isConnected: boolean;
 };
 
 function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog,
                              setIsTextAreaFocus, sendCommand, responseMessage,
-                             setResponseMessage, manualAutonomous }
+                             setResponseMessage, manualAutonomous, isConnected }
                             :
                             DisplayCommandBarProps) {
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -516,15 +521,10 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog,
               onMouseUp={handleRelease}
               onMouseLeave={handleRelease}
               onClick={() => {
-                setRobotLog((prevLog) => ({
-                  ...prevLog,
-                  textLog: [...prevLog.textLog, 
-                            `${new Date().toLocaleTimeString()} - User command: ${userCommand.textCommand}`],
-                }));
-                setUserCommand({
+                isConnected && setUserCommand({
                   textCommand: '',
                 });
-                sendCommand(`{"type": "instruction", "command": "${userCommand.textCommand}"}`)
+                sendCommand(`{"type": "find", "command": "${userCommand.textCommand}"}`)
               }}>
         Send
       </button>}
@@ -562,9 +562,11 @@ function DisplayManualAutonomous({ isConnected, sendCommand, setRobotLog, respon
 
             if (jsonObject.command == "manual"){
               setManualAutonomous(true)
+              toast.success("Robot exploration mode set to manual")
             }
             else if (jsonObject.command == "autonomous") {
               console.log(`Changing mode to autonomous with command: ${jsonObject.command}`)
+              toast.success("Robot exploration mode set to autonomous")
               setManualAutonomous(false)
             }
 
@@ -610,6 +612,7 @@ function DisplayManualAutonomous({ isConnected, sendCommand, setRobotLog, respon
                   })()
                 )
               :
+              toast.error("Not connected to robot for exploration mode toggle")
               console.log("Not connected for exploration mode toggle")
             }}>
       {isHovering ? "Change Mode?" : manualAutonomous ? "Manual Exploration" : "Autonomous Exploration"}

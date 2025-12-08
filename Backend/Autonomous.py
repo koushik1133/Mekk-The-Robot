@@ -43,7 +43,7 @@ async def move(pattern:RecurringPattern):
     right = distances["right"]
     back = distances["back"]
 
-    threshold = 30  
+    frontThreshold = 30  
     sideThreshold = 30  
     rearThreshold = 15
 
@@ -55,7 +55,7 @@ async def move(pattern:RecurringPattern):
         return
 
     # FRONT OBSTACLE
-    if front != -1 and front < threshold and left > sideThreshold and right > sideThreshold:
+    if front != -1 and front < frontThreshold and left > sideThreshold and right > sideThreshold:
         
         motor.stop()
         await asyncio.sleep(0.3)
@@ -115,11 +115,19 @@ async def move(pattern:RecurringPattern):
         return
 
     # PATH CLEAR
+    frontMovementTime = 0
+    allowedDistance = front - frontThreshold
+    if (allowedDistance > 16):
+        frontMovementTime = 0.25
+    elif (allowedDistance < 0):
+        frontMovementTime = 0
+    else:
+        frontMovementTime = (allowedDistance * 0.022) + 0.033
+
     motor.move_forward()
     pattern.addMovementBinary(-1)
-    await asyncio.sleep(0.3)
+    await asyncio.sleep(frontMovementTime)
     motor.stop()
-
 
 async def findDirection(obj):
     directions = ["front", "right", "back", "left"]
