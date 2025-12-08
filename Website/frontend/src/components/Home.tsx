@@ -1,3 +1,14 @@
+// Polyfill 
+if (!('randomUUID' in crypto)) {
+    (crypto as any).randomUUID = () => {
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+            const r = crypto.getRandomValues(new Uint8Array(1))[0] % 16;
+            const v = c === 'x' ? r : (r & 0x3 | 0x8);
+            return v.toString(16);
+        });
+    };
+}
+
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import robotImg from "../assets/logo/SimpleRobotLogo.svg";

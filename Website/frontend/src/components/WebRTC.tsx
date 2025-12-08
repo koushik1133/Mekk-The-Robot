@@ -44,11 +44,12 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 			const connection = new PiCamera({
 				deviceUid: 'Mekk',
-				mqttHost: "192.168.0.32",
+				mqttHost: window.location.hostname,
 				mqttPath: '/mqtt',
 				mqttPort: 8443,
 				ipcMode: 'reliable',
 				datachannelOnly: false,
+				
 			});
 
 			connection.onStream = (stream: MediaStream) => {
