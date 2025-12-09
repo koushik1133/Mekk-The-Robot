@@ -98,7 +98,7 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
 
   return (
     <div className="interaction-body-container flex flex-col p-5 sm:px-10 2xl:px-40">
-      <div className="live-camera-feed-container flex flex-row">
+      <div className="live-camera-feed-container flex flex-col lg:flex-row">
         <div className="live-camera-container flex flex-[2.3] shadow-md rounded-xl">
           <DisplayLiveCamera piCameraRef={piCameraRef} isConnected={isConnected} setIsConnected={setIsConnected}
                              sendCommand={sendCommand} isTextAreaFocus={isTextAreaFocus} refreshConnection={refreshConnection}
@@ -585,7 +585,7 @@ function DisplayManualAutonomous({ isConnected, sendCommand, setRobotLog, respon
   const [isHovering, setIsHovering] = useState<boolean>(false);
 
   return (
-    <button className={`border-1 text-black w-[267px] p-2 text-xl rounded-md cursor-pointer 
+    <button className={`border-1 text-black lg:w-[267px] p-2 text-xl rounded-md cursor-pointer 
                         top-0 hover:bg-white hover:text-[#5496ff] transition
                         duration-200 ease-in-out px-5 shadow-md`}
             onMouseEnter={() => setIsHovering(true)}
@@ -685,14 +685,15 @@ function DisplayConnectDisconnect({ refreshConnection, setRefreshConnection, set
   }, [refreshConnection])
 
   return (
-    <div className="connect-disconnect-main-container flex relative">
-      <div className="connection-strength-container flex flex-row text-xl">
+    <div className="connect-disconnect-main-container flex flex-col lg:flex-row">
+      <div className="connection-strength-container flex flex-row flex-1 text-xl ">
         <p className="whitespace-pre">{`Robot Connection : `}</p>
         <p style={{ color: connectionColor[currentConnection] }}>
           {ConnectionStatus[currentConnection]}
         </p>
       </div>
-      <div className="connect-disconnect-btn-container absolute right-0">
+      <div className="p-3"/>
+      <div className="connect-disconnect-btn-container flex flex-col lg:flex-row">
         <DisplayManualAutonomous isConnected={isConnected} sendCommand={sendCommand} setRobotLog={setRobotLog}
                                  responseMessage={responseMessage} manualAutonomous={manualAutonomous} setManualAutonomous={setManualAutonomous}/>
         <span className="p-2"/>
