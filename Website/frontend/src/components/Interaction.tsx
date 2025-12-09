@@ -25,11 +25,14 @@ function Interaction() {
     ],
   });
 
+  const [objectsFound, setObjetsFound] = useState<Set<string>>(new Set());
+
   return (
     <>
       <DisplayHeader />
       <InteractionBody userCommand={userCommand} setUserCommand={setUserCommand} 
-                       robotLog={robotLog} setRobotLog={setRobotLog}/>
+                       robotLog={robotLog} setRobotLog={setRobotLog}
+                       objectsFound={objectsFound} setObjectsFound={setObjetsFound}/>
     </>
   );
 }
@@ -61,9 +64,14 @@ interface InteractionBodyProps {
   setUserCommand: React.Dispatch<React.SetStateAction<CommandBarData>>;
   robotLog: LiveFeedData;
   setRobotLog: React.Dispatch<React.SetStateAction<LiveFeedData>>;
+  objectsFound: Set<string>;
+  setObjectsFound: React.Dispatch<React.SetStateAction<Set<string>>>;
 };
 
-function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:InteractionBodyProps) {
+function InteractionBody({ userCommand, setUserCommand, robotLog, 
+                           setRobotLog, objectsFound, setObjectsFound }
+                          :
+                          InteractionBodyProps) {
 
   const [isTextAreaFocus, setIsTextAreaFocus] = useState<boolean>(false);
   /**
@@ -110,7 +118,8 @@ function InteractionBody({ userCommand, setUserCommand, robotLog, setRobotLog }:
 								border-1 shadow-md rounded-xl p-4"
         >
           <DisplayLiveFeed robotLog={robotLog}/>
-          <DisplayNearestObject />
+          <DisplayNearestObject objectsFound={objectsFound} setObjectsFound={setObjectsFound} responseMessage={responseMessage}
+                                setResponseMessage={setResponseMessage} manualAutonomous={manualAutonomous}/>
           <div className="p-2" />
           <DisplayCommandBar userCommand={userCommand} setUserCommand={setUserCommand} setRobotLog={setRobotLog} 
                              setIsTextAreaFocus={setIsTextAreaFocus} sendCommand={sendCommand} responseMessage={responseMessage}
@@ -427,14 +436,75 @@ function DisplayLiveFeed({ robotLog }: DisplayLiveFeedProps) {
   );
 }
 
-function DisplayNearestObject() {
+type DisplayNearestObjectProps = {
+  objectsFound: Set<string>;
+  setObjectsFound: React.Dispatch<React.SetStateAction<Set<string>>>;
+  responseMessage: string;
+  setResponseMessage: (response: string) => void;
+  manualAutonomous: boolean;
+};
+
+function DisplayNearestObject({ objectsFound, setObjectsFound, responseMessage,
+                                setResponseMessage, manualAutonomous } 
+                              :
+                              DisplayNearestObjectProps) {
+
+  const [nearestObject, setNearestObject] = useState<string>("No nearest object detected");
+
+  
+
+  useEffect(() => {
+
+    if (manualAutonomous){
+      setNearestObject("Switch to autonomous mode to see nearest object(s) detected");
+    }
+    else {
+      if (nearestObject.trim() === ""){
+        setNearestObject("No nearest object detected");
+      }
+    }
+  }, [manualAutonomous])
+
+  useEffect(() => {
+
+    if (responseMessage.trim() === ""){
+      console.log("response string is empty")
+    }
+    else {
+
+      try {
+        const jsonObject = JSON.parse(responseMessage)
+
+        if (jsonObject.type == "objects") {
+          console.log(`Receive log jsonObject: type: ${jsonObject.type}, command: ${jsonObject.command}`)
+          
+          setObjectsFound((prev) => {
+
+            const updatedSet = new Set([...prev, ...jsonObject.command]);
+            return updatedSet;
+          });
+          
+          setNearestObject((jsonObject.command as Array<{ object: string }>).map(item => item.object).join(", "));
+        }
+        setResponseMessage("")
+      } catch (error) {
+        console.error("Error parsing JSON:", error)
+      }
+    }
+  }, [responseMessage])
+
   return (
-    <div
-      className="nearest-object-main-container flex flex-[0.4] border-b border-x rounded-bl-md
-						rounded-br-md px-3 items-center justify-center text-xl shadow-md"
-    >
-      <p>Nearest Object: Coffee table - 2m</p>
-    </div>
+    <>
+      <div className="text-xl justify-center flex p-3">
+        <p>Nearest Object</p>
+      </div>
+      <div
+        className="nearest-object-main-container flex flex-[0.4] border-1 rounded-bl-md 
+              rounded-br-md px-2 shadow-md py-[0.5] overflow-auto py-2"
+      >
+        <p>{nearestObject}</p>
+      </div>
+    </>
   );
 }
 
@@ -486,8 +556,6 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog,
       } catch (error) {
         console.error("Error parsing JSON:", error)
       }
-
-        
     }
   }, [responseMessage])
 
