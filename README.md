@@ -33,6 +33,32 @@ Command:
      ```bash
      pip3 install gpiozero
      ```
+    
+  2. picamera2 (Camera API for Raspberry Pi)
+    - Command:
+     ```bash 
+     sudo apt install python3-picamera2
+     ```
+
+  3. ultralytics (YOLO object detection)
+    - Command:
+     ```bash
+     pip3 install ultralytics
+     ```
+
+  4. OpenCV (Image processing for camera frames)
+    - Command:
+     ```bash
+     sudo apt install python3-opencv
+     ```
+
+  5. Numpy (Preprocessing camera frames, Scaling pixel values)
+    - Command:
+     ```bash
+     sudo apt install python3-numpy
+     ```
+
+  
 - **MOSQUITTO Server**
 
 - **WEBRTC Framework**
