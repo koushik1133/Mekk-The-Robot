@@ -1,17 +1,28 @@
-import asyncio
+import asyncio,json
+import time
 from typing import Dict
 import MotorControl as motor
-import ObstaclePrediction as sensor
-from Autonomous import autonomousExplore
-from Controller import ModeController, MediumController
+from Autonomous import  findObject
+from Follow_me import goToTarget
+from Controller import ModeController, MediumController, Medium
+from robot_utils import speak, ask_llm 
+from Face import EMOTION_MAP, RobotFace
+from IpcClient import WebRTC
+from voice_listener import get_voice_queue, set_last_bot_response
+
+FOLLOWUP_WINDOW = 10.0  # Match voice_listener
 
 motor_queue = None
-voice_command_queue=None
 ipc = None
-def setup(ipc_client):
-    global ipc, motor_queue, voice_command_queue
+face = None
+mc = None
+medc=None
+def setup(ipc_client:WebRTC, faceInstance: RobotFace, Mode:ModeController, Medium:MediumController):
+    global ipc, motor_queue, face, mc, medc
+    face = faceInstance
+    mc=Mode
+    medc=Medium
     motor_queue = asyncio.Queue()
-    voice_command_queue =asyncio.Queue()
     ipc = ipc_client   
 
 
@@ -48,72 +59,113 @@ async def Manual():
         await ipc.send({"type":"log", "command": "Robot moved "+direction})
         motor.stop()
 
-async def Autonomous():
+async def web_cmd_listner():
+
     while True:
-      autonomousExplore()
-      await asyncio.sleep(0.1)
+        face.update_emotion(EMOTION_MAP.get("neutral", 1))
+        msg:json = await ipc.receive()
+        if not msg:
+            print("IPC disconnected")
 
+        hasControl = medc.acquire(Medium.WEB)
+        if not hasControl:
+            await ipc.send({"type":"log", "command":"Robot is Busy performing Voice Commands"})
 
-async def web_handler(msg: Dict, mc: ModeController):
         cmd_type = msg.get("type")
-
+        #Expected that motor commands always send in manual mode
         if cmd_type == "motor":
             await motor_queue.put(msg)
         elif cmd_type == "mode":
             cmd = msg.get("command")
             if cmd == "autonomous":
-                await mc.set_mode(ipc,cmd,Autonomous)
+                await ipc.send({"type":"log", "command":f"Switched to {cmd}"})               
             elif cmd == "manual":
                 await mc.set_mode(ipc,cmd,Manual)
             else:
                 print("Unknown Mode requested")
+                await ipc.send({"type":"log", "command":"Unknown Mode requested"})
+        elif cmd_type == "find":
+            await handler(msg.get("command"))
         else:
             print("Unknown command:", msg)
 
 
-# 
-# import asyncio
-# make all the time.sleep -> await asyncio.sleep()
-# Make non atomic functionsm "async"
-# import voice_command_queue, voice_handler from CommandHandler 
-# First, need to asynchronize the workflow, precisely the function where you call await or async func must also be async 
-# await voice_command_queue.put() (must await)
-# 
-# For threads, use thread from asyncio library do not use "import threading" library to create threads
-# ex:
-#
-# from concurrent.futures import ThreadPoolExecutor
-# pool = ThreadPoolExecutor(max_workers=1 maybe upto you but don't exceed 3)
-# loop = asyncio.get_running_loop()
-#
-# loop.set_default_executor(threadpool)
-#
-#To execute the task on a thread:
-# pass None for executor as we will set global default executor as above 
-# result = await loop.run_in_executor(None, func_pointer/task (not func call), arguments to the passed func pointer)
-#
-#   
-# example enquing:
-# enque command item (dict/json):
-# dict = { "type" : "motor", "command" : right|left|back|front}
-# dict= { "type" : "find", "command" : "ObjectName"}
-# dict= { "type" : "follow", "command" : "ObjectName"}
-# dict = {"type" : "talk", "emotion" : happy|sad|angry|neutral|surprised, "response":"....."}
-# You should asynchrously listen to user commands and feed the llm and
-# add the json response as described to the list as follow: 
-# await voice_command_queue.put(dict)
-#
-#In addition I need following Utils:
-# 1) async def speak(text:str) -> to make robot respond
-# 2) async def getObjectsAt() -> simulate the detection model and should return list of object detected at that spot
-# 3) async def askLLM(text:str) -> should take user query you should append that to the default prompt with context 
-# details and feed to the llm and return the json object with fields like type, command, emotion. 
-# where all the json responses may not have emotion but should include default with neutral.
-# 
-# 4) For follow Me feature: 
-# asyn def followMe(objName:str)
 
-async def voice_handler(medc:MediumController):
+async def voice_cmd_listner():
+    voice_queue = get_voice_queue()   
     while True:
-        cmd = await voice_command_queue.get()
+        # voice_listener outputs: (text, t_utterance_end, is_followup)
+        item = await voice_queue.get()
         
+        if isinstance(item, tuple):
+            user_text = item[0]
+            is_followup = item[2] if len(item) > 2 else False
+        else:
+            user_text = item
+            is_followup = False
+        
+        if not user_text:
+            continue
+
+        hasControl = medc.acquire(Medium.VOICE)
+        if not hasControl:
+            await speak("I am busy performing web commands", face)
+            await ipc.send({"type":"log", "command":"ignored voice command since robot performing web commands"})
+
+            
+        print(f"[VoiceHandler] Processing: {user_text} (followup={is_followup})")
+        await ipc.send({"type":"log", "command":f"[VoiceHandler] Processing: {user_text} (followup={is_followup})"})
+        await handler(user_text)
+        
+
+
+async def handler(user_text:str):
+        print("handler")
+     # Update face to thinking
+        face.update_emotion(EMOTION_MAP.get("listening", 6))
+        await asyncio.sleep(2)
+        
+        # Get LLM response
+        try:
+            act_cmd = await ask_llm(user_text)
+            print(f"LLM response: {act_cmd}")
+            await ipc.send({"type":"log", "commad":f"LLM response: {act_cmd}"})
+            
+            # Update face emotion
+            emotion = act_cmd.get("emotion")
+            face.update_emotion(EMOTION_MAP.get(emotion, 0))
+
+             # Speak response
+            text_response = act_cmd.get("response","")
+            print("llm : ", text_response)
+            if text_response:
+                await speak(text_response, face)
+                set_last_bot_response(text_response, time.time())
+            
+            face.update_emotion(EMOTION_MAP.get("neutral", 0))
+
+            targetObj= act_cmd.get("find") 
+            direct_motor_command =act_cmd.get("command")
+
+            if act_cmd.get("follow"):
+                await ipc.send({"type":"log", "command":"Following Person"})
+                await mc.set_mode(ipc,"folloMe", goToTarget,"Person",ipc,True,face)
+                
+            elif targetObj:
+                print(f"Find: {targetObj}")
+                await mc.set_mode(ipc,"find", findObject,targetObj,ipc,face)
+                
+            elif  direct_motor_command:
+                await mc.set_mode(ipc,"manual",Manual)
+                await motor_queue.put({"type": "motor", "command":direct_motor_command})
+                
+                      
+            # Schedule sleeping face after followup window
+            asyncio.create_task(face.schedule_sleeping(FOLLOWUP_WINDOW))
+            
+        except Exception as e:
+            print(f"Error while Handling Command: {e}")
+            face.update_emotion(EMOTION_MAP.get("sleeping", 7))
+
+
+

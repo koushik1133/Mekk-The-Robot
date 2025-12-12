@@ -1,6 +1,4 @@
 import asyncio, json 
-from CommandHandler import web_handler 
-from Controller import ModeController, MediumController
 
 class WebRTC:
     def __init__(self,socket_path:str):
@@ -23,42 +21,25 @@ class WebRTC:
     async def send(self, obj:json):
         async with self.send_lock:
             if not self.writer:
+                print("ipc writer not intialised")
                 return
             msg=json.dumps(obj) +"\n"
             self.writer.write(msg.encode())
             await self.writer.drain()
             print(f"sent:{msg.strip()}")
     
-    async def reciever(self, mc:ModeController, medc:MediumController):
+    async def receive(self):
+        data= await self.reader.read(1024)
+        if not data:
+            print("ipc disconnected")
+            return data   
         try:
-            while True:
-                data= await self.reader.read(1024)
-                if not data:
-                    print("ipc disconnected")
-                    break
-                try:
-                    msg=json.loads(data.decode())
-                    print("received:",msg)
-                    has_control=await medc.acquire("web")
-                    if not has_control:
-                        self.send({"type":"log", "command": "Robot busy performing voice command"})
-                        continue
-                    web_handler(msg, mc)                   
+            msg=json.loads(data.decode())
+            print("received:",msg) 
+            return msg                 
+        except json.JSONDecodeError:
+            print("Invalid JSON:",data)
+            await self.send({"type":"log", "command":"Incorrect Request Format; expected JSON"})
 
-                except json.JSONDecodeError:
-                    print("Invalid JSON:",data)
-        except Exception as e:
-            print("ipc error", e)
+       
 
-
-
-
-
-
-# ipc: WebRTC | None = None
-
-# def init_webrtc(path: str):
-#     global ipc
-#     if ipc is None:
-#         ipc = WebRTC(path)
-#     return ipc

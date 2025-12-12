@@ -1,15 +1,23 @@
 import asyncio
 from enum import Enum
+from robot_utils import speak
+from IpcClient import WebRTC
 
+class Medium(Enum):
+    WEB = "web"
+    VOICE = "voice"
+
+
+#find, followMe, or Manual
 class ModeController:
-    def _init__(self):
+    def __init__(self):
         self.current_mode=None
         self.current_task =None
-        self.lock= asyncio.Lock()
+        self.mode_lock= asyncio.Lock()
 
-    async def set_mode(self,ipc, mode:str, task):
+    async def set_mode(self,ipc, mode:str, task, *args):     
         #To ensure serilized behaviour of mode changes
-        async with self.lock:
+        async with self.mode_lock:
             if self.current_task and not self.current_task.done():
                 #terminates the task
                 #it only request the cancellation 
@@ -19,34 +27,44 @@ class ModeController:
                     await self.current_task
                 except asyncio.CancelledError:
                     print(f"{self.current_mode} mode cancelled")
+                    await ipc.send({"type":"log", "command":f"{self.current_mode} mode cancelled"})
 
-                print(f"Switched to {mode} mode")
-                await ipc.send({"type":"mode", "command": mode})               
 
+                print(f"Switched to {mode}")
+                await ipc.send({"type":"log", "command":f"Switched to {mode}"})
+                
             #switch/set mode
             self.current_mode = mode
             
-            self.current_task = asyncio.create_task(task())
+            self.current_task = asyncio.create_task(task(*args))
 
 
-# To control how commands are given to robot (web or voice), where voice prioritized
+# To control how commands are given to robot (web or voice)
 class MediumController:
     def __init__(self):
-        self.Medium = None             
-        self.lock = asyncio.Lock()     
-
-    async def acquire(self, requester):
-        async with self.lock:
-            if requester == "voice":
-                self.Medium = "voice"
+        self.med:Medium = None             
+        self.med_lock = asyncio.Lock()
+        self.last_unsuccessful_acquire:Medium =None     
+    
+    #requester: "web" or "voice"
+    async def acquire(self, req: Medium) -> bool:
+        async with self.med_lock:
+            if self.med is not None:
+                self.last_unsuccessful_acquire = req
+                return False
+            #until failed voice acquire get chance web cannot get control       
+            if (self.last_unsuccessful_acquire is None or req == Medium.VOICE):
+                self.med = req
+                self.last_unsuccessful_acquire = None
                 return True
-
-            if self.Medium != "voice":
-                self.Medium = "web"
-                return True
-
+          
+            self.last_unsuccessful_acquire = req
             return False
 
-    async def release(self, requester):
-        if self.Medium == requester:
-            self.Medium = None
+    async def release(self, requester:Medium, face):
+        if self.med == requester:
+            self.med = None
+            if self.last_unsuccessful_acquire is not None:
+                await speak("Now, I am available to take your commands ", face)
+                
+

@@ -2,6 +2,12 @@ import MotorControl as motor
 import ObstaclePrediction as sensor
 import asyncio
 import queue
+#from robot_utils import get_objects_at
+from typing import Dict
+from IpcClient import WebRTC
+from Follow_me import goToTarget
+from Face import EMOTION_MAP, RobotFace
+from robot_utils import speak
 
 class RecurringPattern:
 
@@ -43,7 +49,7 @@ async def move(pattern:RecurringPattern):
     right = distances["right"]
     back = distances["back"]
 
-    frontThreshold = 30  
+    threshold = 30  
     sideThreshold = 30  
     rearThreshold = 15
 
@@ -55,7 +61,7 @@ async def move(pattern:RecurringPattern):
         return
 
     # FRONT OBSTACLE
-    if front != -1 and front < frontThreshold and left > sideThreshold and right > sideThreshold:
+    if front != -1 and front < threshold and left > sideThreshold and right > sideThreshold:
         
         motor.stop()
         await asyncio.sleep(0.3)
@@ -115,27 +121,41 @@ async def move(pattern:RecurringPattern):
         return
 
     # PATH CLEAR
-    frontMovementTime = 0
-    allowedDistance = front - frontThreshold
-    if (allowedDistance > 16):
-        frontMovementTime = 0.25
-    elif (allowedDistance < 0):
-        frontMovementTime = 0
-    else:
-        frontMovementTime = (allowedDistance * 0.022) + 0.033
-
     motor.move_forward()
     pattern.addMovementBinary(-1)
-    await asyncio.sleep(frontMovementTime)
+    await asyncio.sleep(0.3)
     motor.stop()
 
-async def findDirection(obj):
+
+async def isObjDetected(objs:Dict, target:str):
+    for obj in objs:
+        if obj.get("name").strip().casefold()== target.strip().casefold():
+            return True
+    return False
+
+async def toObjList(objs:Dict, target:str):
+    found= False
+    objList =[]
+    for obj in objs:
+        objName=obj.get("name")
+        objList.append(objName)
+        if objName.strip().casefold()== target.strip().casefold():
+            found= True
+    return (found, objList)
+
+
+async def findDirection(obj:str, ipc:WebRTC):
     directions = ["front", "right", "back", "left"]
 
     for direction in directions:
         print(f"Scanning {direction}...")
-        objects = [] #getObjectsAt()  
-        if obj in objects:
+        objects = ""#await get_objects_at()
+        found, objList = await toObjList(objects,obj) 
+        
+        print("objects detected:", objList)
+        await ipc.send({"type":"objects", "command": objList})
+
+        if found:
              print(f"Object found in {direction}")
              return True
         await asyncio.sleep(0.2)
@@ -184,24 +204,125 @@ async def goToObject():
             motor.stop()
 
 
-# Need To Test After Object Detection: 
-async def findObject(targetObj: str):
-    motor.initialSetUp()
-    motor.setup()
-    await sensor.setup()
+ 
+async def findObject(targetObj: str, ipc:WebRTC, face: RobotFace):
+    # motor.initialSetUp()
+    # motor.setup()
+    # await sensor.setup()
 
     pattern = RecurringPattern()
 
-    while True:
+    while True:        
+        await ipc.send({"type":"log", "command" : "Finding "+ targetObj})
         # Scan all 4 directions       
-        if await findDirection:
-             await goToObject()
+        if await findDirection(targetObj, ipc):
+             await goToTarget(targetObj, ipc, False, face)           
+             await ipc.send({"type":"log","command": targetObj +" found"})
+             print("found: ", targetObj)
+             await speak(f"I found {targetObj}", face)
+             return True
         # object not seen/visible 
         else:
             await move(pattern)
         await asyncio.sleep(0.2)
+    
 
 
+async def autonomousExplore(pattern):
+    distances =await sensor.get_all_distances()
+    print(distances)
+
+    front = distances["front"]
+    left = distances["left"]
+    right = distances["right"]
+    back = distances["back"]
+
+    threshold = 30  # cm
+    leftRightThreshold = 30  # cm
+    rearThreshold = 15
+
+    if (pattern.isRecurringPattern()):
+        print("Robot might be stuck. Making large clockwise turn >>>>>\n")
+        motor.move_right()
+        await asyncio.sleep(1.0)
+        motor.stop()
+    else:
+        print("Not stuck")
+
+    await asyncio.sleep(0.5)
+    # Resolve front obstacle detection
+    if front != -1 and front < threshold and left > leftRightThreshold and right > leftRightThreshold:
+        print("Obstacle detected ahead! Backing up, turning clockwise >>>>>\n")
+        motor.stop()
+        await asyncio.sleep(0.3)
+
+        motor.move_backward()
+        await asyncio.sleep(0.3)
+
+        motor.move_right()
+        await asyncio.sleep(0.5)
+        motor.stop()
+
+    # Resolve both left and right obstacle detection
+    elif left != -1 and left < leftRightThreshold and right != -1 and right < leftRightThreshold:
+        print("Left and right obstacle detected. Turning clockwise >>>>>\n")
+        motor.stop()
+        await asyncio.sleep(0.3)
+
+        if back != -1 and back > rearThreshold:
+            motor.move_backward()
+            await asyncio.sleep(0.2)
+            motor.stop()
+            await asyncio.sleep(0.3)
+
+        motor.move_right()
+        pattern.addMovementBinary(1)
+        await asyncio.sleep(0.6)
+        motor.stop()
+
+    # Resolve left obstacle detection
+    elif left != -1 and left < leftRightThreshold:
+        print("Left obstacle detected. Turning clockwise >>>>>\n")
+        motor.stop()
+        await asyncio.sleep(0.3)
+
+        if back != -1 and back > rearThreshold:
+            motor.move_backward()
+            await asyncio.sleep(0.2)
+            motor.stop()
+            await asyncio.sleep(0.3)
+
+        motor.move_right()
+        pattern.addMovementBinary(1)
+        await asyncio.sleep(0.6)
+        motor.stop()
+
+    # Resolve right obstacle detection
+    elif right != -1 and right < leftRightThreshold:
+        print("Right obstacle detected. Turning counter-clockwise <<<<<\n")
+        motor.stop()
+        await asyncio.sleep(0.3)
+
+        if back != -1 and back > rearThreshold:
+            motor.move_backward()
+            await asyncio.sleep(0.2)
+            motor.stop()
+            await asyncio.sleep(0.3)
+
+        motor.move_left()
+        pattern.addMovementBinary(0)
+        await asyncio.sleep(0.6)
+        motor.stop()
+
+    else:
+        print("Path clear, moving forward.\n")
+        motor.move_forward()
+        pattern.addMovementBinary(-1)
+        await asyncio.sleep(0.3)
+        motor.stop()
+
+
+#Test
 async def autonomousRandomExplore():
     print("Autonomous Exploration started")
     motor.initialSetUp()
@@ -309,4 +430,6 @@ async def autonomousRandomExplore():
         motor.cleanup()
 
 if __name__ =="__main__":
-     asyncio.run(autonomousRandomExplore())
+    asyncio.run(autonomousRandomExplore())
+   
+    #  asyncio.run(findObject("bottle"))

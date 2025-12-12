@@ -1,14 +1,10 @@
 import asyncio
-import time
 import MotorControl as motor
 import ObstaclePrediction as sensor
 from obj_detection_k import object_track
-
-# Configuration
-TARGET = "person"
-SAFE_DISTANCE = 40  # cm - minimum safe distance from person
-DISTANCE_TOLERANCE = 10  # cm - tolerance range for safe distance
-SIGNIFICANT_TURN_THRESHOLD = 100  # pixels - minimum offset to trigger turn
+from IpcClient import WebRTC
+from Face import EMOTION_MAP, RobotFace
+from robot_utils import speak
 
 class RecurringPattern:
     """Detects if robot is stuck in a recurring movement pattern"""
@@ -35,28 +31,20 @@ class RecurringPattern:
         return False
 
 
-async def follow_person():
-    """
-    Main follow-me logic using:
-    - Ultrasonic sensors for distance measurement
-    - Camera for person direction detection
-    """
-    print("Initializing robot for person following...")
-    motor.initialSetUp()
-    motor.setup()
-    await sensor.setup()
-    
+async def goToTarget( target:str, ipc:WebRTC, isFollow:bool, face):
+
     pattern = RecurringPattern()
     lost_count = 0
-    MAX_LOST_FRAMES = 10
-    
-    print(f"Following '{TARGET}' - Safe distance: {SAFE_DISTANCE}cm")
-    print("Robot ready. Starting person tracking...\n")
-    
-    try:
+    # Configuration
+    SAFE_DISTANCE = 40  # cm - minimum safe distance from target
+    DISTANCE_TOLERANCE = 10  # cm - tolerance range for safe distance
+    MAX_LOST_FRAMES = 5
+
+    try:      
         while True:
-            # Get person direction from camera
-            direction, _ = object_track(TARGET)
+            # Get target direction from camera (cpu heavy)
+            loop = asyncio.get_running_loop()
+            direction, _ = await loop.run_in_executor(None, object_track(target))
             
             # Get distances from ultrasonic sensors
             distances = await sensor.get_all_distances()
@@ -67,17 +55,20 @@ async def follow_person():
             
             print(f"Distances - Front: {front_distance}cm, Left: {left_distance}cm, Right: {right_distance}cm")
             
-            # Person not detected
+            # target not detected
             if direction is None:
                 lost_count += 1
-                print(f"Person not visible ({lost_count}/{MAX_LOST_FRAMES})")
+                print(f"target not visible ({lost_count}/{MAX_LOST_FRAMES})")
+                await ipc.send({"type":"log", "command":f"{target} not visible ({lost_count}/{MAX_LOST_FRAMES})"})
                 
                 if lost_count >= MAX_LOST_FRAMES:
-                    print("Person lost. Stopping and searching...")
+                    print("target lost. Stopping and searching...")
+                    await ipc.send({"type":"log", "command": f"{target} lost. Stopping and searching..."})
+                
                     motor.stop()
                     await asyncio.sleep(0.5)
                     
-                    # Slow rotation to search for person
+                    # Slow rotation to search for target
                     motor.move_right()
                     await asyncio.sleep(0.3)
                     motor.stop()
@@ -88,12 +79,13 @@ async def follow_person():
                 await asyncio.sleep(0.2)
                 continue
             
-            # Person detected - reset lost counter
+            # target detected - reset lost counter
             lost_count = 0
             
             # Check if stuck in pattern
             if pattern.is_recurring():
                 print("Robot stuck in pattern - breaking free with large turn")
+                await ipc.send({"type":"log", "command":"Robot stuck in pattern - breaking free with large turn"})
                 motor.move_right()
                 await asyncio.sleep(1.2)
                 motor.stop()
@@ -103,6 +95,7 @@ async def follow_person():
             # Emergency stop if too close
             if front_distance != -1 and front_distance < 30:
                 print("EMERGENCY: Too close! Backing up...")
+                await ipc.send({"type":"log", "command":"EMERGENCY: Too close! Backing up..."})
                 motor.move_backward()
                 await asyncio.sleep(0.5)
                 motor.stop()
@@ -111,50 +104,59 @@ async def follow_person():
                 continue
             
             # Main decision logic based on direction and distance
-            print(f"Person detected: {direction} | Front distance: {front_distance}cm")
+            print(f"{target} detected: {direction} | Front distance: {front_distance}cm")
+            await ipc.send({"type":"log", "command":f"{target} detected: {direction} | Front distance: {front_distance}cm"})
             
-            # Person is to the LEFT
+            # target is to the LEFT
             if direction == "left":
                 # Check if turn is significant enough
-                print("Person on LEFT - turning left")
+                print("target on LEFT - turning left")
+                await ipc.send({"type":"log", "command":f"{target} on LEFT - turning left"})
                 motor.move_left()
                 await asyncio.sleep(0.6)
                 motor.stop()
                 await pattern.add_movement(0)
                 await asyncio.sleep(0.05)
             
-            # Person is to the RIGHT
+            # target is to the RIGHT
             elif direction == "right":
-                print("Person on RIGHT - turning right")
+                print("target on RIGHT - turning right")
+                await ipc.send({"type":"log", "command":f"{target} on RIGHT - turning right"})
                 motor.move_right()
                 await asyncio.sleep(0.6)
                 motor.stop()
                 await pattern.add_movement(1)
                 await asyncio.sleep(0.05)
             
-            # Person is CENTERED
+            # target is CENTERED
             else:
-                print("Person CENTERED - adjusting distance")
+                print("target CENTERED - adjusting distance")
+                await ipc.send({"type":"log", "command":"{target} CENTERED - adjusting distance"})
                 
-                # Person too far - move forward
+                # target too far - move forward
                 if front_distance == -1 or front_distance > (SAFE_DISTANCE + DISTANCE_TOLERANCE):
                     print(f"Moving FORWARD - distance: {front_distance}cm (target: {SAFE_DISTANCE}cm)")
+                    await ipc.send({"type":"log", "command":f"Moving FORWARD - distance: {front_distance}cm ({target}: {SAFE_DISTANCE}cm)"})
                     motor.move_forward()
                     await asyncio.sleep(0.5)
                     motor.stop()
                     await pattern.add_movement(-1)
                 
-                # Person too close - move backward
+                # target too close - move backward
                 elif front_distance < (SAFE_DISTANCE - DISTANCE_TOLERANCE):
                     print(f"Moving BACKWARD - distance: {front_distance}cm (target: {SAFE_DISTANCE}cm)")
+                    await ipc.send({"type":"log", "command":f"Moving BACKWARD - distance: {front_distance}cm ({target}: {SAFE_DISTANCE}cm)"})
                     motor.move_backward()
                     await asyncio.sleep(0.5)
                     motor.stop()
                     await pattern.add_movement(2)
                 
-                # Person at safe distance - stay put
+                # target at safe distance - stay put
                 else:
+                    if not isFollow:
+                        return 
                     print(f"MAINTAINING POSITION - distance: {front_distance}cm (safe zone)")
+                    await speak(f"I am following you", face)
                     motor.stop()
                     await pattern.add_movement(-1)
                 
@@ -164,13 +166,9 @@ async def follow_person():
             await asyncio.sleep(0.05)
     
     except KeyboardInterrupt:
-        print("\n\nStopping person following...")
-    
-    finally:
-        motor.stop()
-        motor.cleanup()
-        print("Robot stopped. Clean exit.")
+        print(f"\n\nStopping {target} follow()")
+
 
 
 if __name__ == "__main__":
-    asyncio.run(follow_person())
+    asyncio.run(goToTarget("person"))

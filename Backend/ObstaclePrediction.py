@@ -14,7 +14,6 @@ async def setup():
         GPIO.setup(s["TRIG"], GPIO.OUT)
         GPIO.setup(s["ECHO"], GPIO.IN)
         GPIO.output(s["TRIG"], False)
-
     await asyncio.sleep(2) 
 
 async def measure_distance(TRIG, ECHO):
@@ -41,6 +40,7 @@ async def measure_distance(TRIG, ECHO):
     distance = pulse_duration * 17150  # cm
     return round(distance, 2)
 
+
 async def get_all_distances():
     distances = {}
     for name, pins in sensors.items():
@@ -52,7 +52,6 @@ async def get_all_distances():
         distances[name] = dist 
         await asyncio.sleep(0.05)
     return distances
-
 
 #Test
 async def main():

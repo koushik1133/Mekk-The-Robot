@@ -12,7 +12,7 @@ ENB = 19
 pwm_left = None
 pwm_right = None
 
-def intialSetUp(): 
+def initialSetUp(): 
     GPIO.setmode(GPIO.BCM)
     GPIO.setwarnings(False)
     
@@ -41,17 +41,18 @@ def move_backward():
     GPIO.output(RIGHT_BACKWARD, True)
 
 def move_left():
-    GPIO.output(LEFT_FORWARD, False)
-    GPIO.output(LEFT_BACKWARD, True)
-    GPIO.output(RIGHT_FORWARD, True)
-    GPIO.output(RIGHT_BACKWARD, False)
-
-def move_right():
     GPIO.output(LEFT_FORWARD, True)
     GPIO.output(LEFT_BACKWARD, False)
     GPIO.output(RIGHT_FORWARD, False)
     GPIO.output(RIGHT_BACKWARD, True)
-
+    
+def move_right():
+    GPIO.output(LEFT_FORWARD, False)
+    GPIO.output(LEFT_BACKWARD, True)
+    GPIO.output(RIGHT_FORWARD, True)
+    GPIO.output(RIGHT_BACKWARD, False)
+    
+    
 def cleanup():
     stop()
     pwm_left.stop()
