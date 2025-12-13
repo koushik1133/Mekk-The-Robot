@@ -80,7 +80,7 @@ function InteractionBody({ userCommand, setUserCommand, robotLog,
   const [refreshConnection, setRefreshConnection] = useState<number>(3);
   const [responseMessage, setResponseMessage] = useState<string>("");
   // initially in autonoous state
-  const [manualAutonomous, setManualAutonomous] = useState<boolean>(false);
+  const [manualAutonomous, setManualAutonomous] = useState<boolean>(true);
 
   const piCameraRef = useRef<PiCamera | null>(null);
   const [isConnected, setIsConnected] = useState<boolean>(false);
@@ -114,9 +114,8 @@ function InteractionBody({ userCommand, setUserCommand, robotLog,
         </div>
         <div className="p-3" />
         <div
-          className="live-feed-nearest-object-command-bar-container flex flex-col flex-1 
-								border-1 shadow-md rounded-xl p-4"
-        >
+          className="live-feed-nearest-object-command-bar-container flex flex-col lg:flex-1 
+								border-1 shadow-md rounded-xl p-4 h-[550px] lg:h-[600px]">
           <DisplayLiveFeed robotLog={robotLog}/>
           <DisplayNearestObject objectsFound={objectsFound} setObjectsFound={setObjectsFound} responseMessage={responseMessage}
                                 setResponseMessage={setResponseMessage} manualAutonomous={manualAutonomous}/>
@@ -422,10 +421,10 @@ function DisplayLiveFeed({ robotLog }: DisplayLiveFeedProps) {
       <div className="text-xl text-center mb-2">
         <p>Robot Log</p>
       </div>
-      <div className="live-feed-main-container flex flex-3 flex-col border-1 rounded-tl-md p-2
-                      rounded-tr-md overflow-auto"
+      <div className="live-feed-main-container flex flex-2 flex-col border-1 rounded-tl-md p-2
+                      rounded-tr-md overflow-auto shadow-md"
            ref={liveFeedContainerRef}>
-        <div className="live-feed-text h-[20px]">
+        <div className="live-feed-text">
           {robotLog.textLog.map((text: string, index: number) => (
             <p key={index}>{text}</p>
           ))}
@@ -484,7 +483,7 @@ function DisplayNearestObject({ objectsFound, setObjectsFound, responseMessage,
             return updatedSet;
           });
           
-          setNearestObject((jsonObject.command as Array<{ object: string }>).map(item => item.object).join(", "));
+          setNearestObject(jsonObject.command.sort().join(", "));
         }
         setResponseMessage("")
       } catch (error) {
@@ -495,14 +494,25 @@ function DisplayNearestObject({ objectsFound, setObjectsFound, responseMessage,
 
   return (
     <>
-      <div className="text-xl justify-center flex p-3">
+      <div className="text-xl text-center p-2">
         <p>Nearest Object</p>
       </div>
       <div
-        className="nearest-object-main-container flex flex-[0.4] border-1 rounded-bl-md 
-              rounded-br-md px-2 shadow-md py-[0.5] overflow-auto py-2"
+        className="nearest-object-main-container flex flex-[0.5] border-1  
+                   px-2 shadow-md py-[0.5] overflow-auto py-2"
       >
         <p>{nearestObject}</p>
+      </div>
+      <div className="text-xl text-center p-2">
+        <p>Objects Found</p>
+      </div>
+      <div className="all-objects-main-container flex flex-[0.7] border-1 rounded-bl-md 
+              rounded-br-md px-2 shadow-md py-[0.5] overflow-auto py-2 whitespace-pre">
+          {manualAutonomous ?
+            <p>Switch to autonomous mode to see all objects found</p>
+            :
+            <p>{Array.from(objectsFound).sort().join("\n")}</p>
+          }
       </div>
     </>
   );
