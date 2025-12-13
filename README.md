@@ -3,82 +3,105 @@
 ## Environment SetUp (the following setup is for Linux OS)
 
 - **Python**:
-  1. Interpreter: Python3
-  2. Virtual environment (for isolated environment creation): Python3-venv
-     - To create:
-       ```bash
-       python3 -m venv path/[name-environment]
-       ```
-     - Activate:
-       ```bash
-       source path/[name-environment]/bin/activate
-       ```
-  3. Package manager: pip
-Command:
-     ```bash
-     sudo apt install python3 python3-venv python3-pip -y
-     ```
+  Command:
+  `bash
+     sudo apt install python3 python3-pip -y
+     `
+- **Python packages**
 
-- **AI models**:
-  1. Decision model (just install Ollama then specify the model when querying)
-     - Model: tinyllama from Ollama
-     - Command:
-       ```bash
-       curl -fsSL https://ollama.com/install.sh | sh
-       ```
+  1. RPI.GPIO (by default installed on raspberryPI)
 
-- **Python packages**:
-  1. gpiozero (for motor control)
-    - Command:
-     ```bash
-     pip3 install gpiozero
-     ```
-    
-  2. picamera2 (Camera API for Raspberry Pi)
-    - Command:
-     ```bash 
-     sudo apt install python3-picamera2
-     ```
+  2. ultralytics (YOLO object detection),OpenCV (Image processing for camera frames), Numpy (Preprocessing camera frames, Scaling pixel values)
 
-  3. ultralytics (YOLO object detection)
-    - Command:
-     ```bash
-     pip3 install ultralytics
-     ```
+  - Command:
 
-  4. OpenCV (Image processing for camera frames)
-    - Command:
-     ```bash
-     sudo apt install python3-opencv
-     ```
+  ```bash
+  pip3 install ultralytics, python3-opencv, python3-numpy
+  ```
 
-  5. Numpy (Preprocessing camera frames, Scaling pixel values)
-    - Command:
-     ```bash
-     sudo apt install python3-numpy
-     ```
+- **Virtual Camera**
+  1.  v4l2loopback for creating virtual camera
+  ```
+  sudo apt install v4l2loopback-dkms v4l2loopback-utils
+  ```
+  **_usgae_**
+  To find Available video device number:
+  ```
+  v4l2-ctl --list-devices
+  ```
+  Used 8 in following example:
+  ```
+  sudo modprobe v4l2loopback devices=1 video_nr=8 card_label=ProcessedCam max_buffers=4 exclusive_caps=1
+  ```
+- **GIT**
 
-  
-- **MOSQUITTO Server**
+  ```
+  sudo apt install git
+  ```
+
+- **MOSQUITTO local Server (optional could use cloud services like HiveMQ)**
+
+  ```
+  sudp apt install mosquitto
+  ```
+
+  After Install:
+
+  ```
+  sudo systemctl enable mosquitto
+  sudo systemctl start mosquitto
+
+  ```
 
 - **WEBRTC Framework**
+  1.PI-WEBRTC Binary
 
-- **Reverse Proxy**
+  ```
+  git clone https://github.com/TzuHuanTai/RaspberryPi-WebRTC.git
+  ```
+
+  **_binary usage (bash file[run-webrtc.sh] provided for this project usage)_**
+
+  ```
+  ./pi-webrtc -h
+  ```
+
+- **NGINX for Reverse Proxy, hosting backend and frontend**
+
+  ```
+  sudo apt install nginx -y
+  ```
+
+  After Install:
+
+  ```
+  sudo systemctl enable nginx
+  sudo systemctl start nginx
+  ```
 
 - **Security Certificates**
 
+  1. openssl
 
+  ```
+  sudo apt install openssl -y
+  ```
 
-## Developer Setup (Windows)
+  **_usage_**
 
-Open terminal in your base directory and run the following:
+  ```
+  sudo openssl req -x509 -nodes -days 365 \
+  -newkey rsa:2048 \
+  -keyout /etc/ssl/private/[Name].key \
+  -out /etc/ssl/certs/[Name].crt
+  ```
 
-1. if python not installed:
-     winget install -e --id Python.Python.3.12
+- **AI models**:
+  1.STT
+  2.TTS
+  3.LLM
 
-2. setup virutal-environment, install requirements:
-     py -3.12 -m venv .venv
-     .\.venv\Scripts\Activate.ps1
-     pip install -r requirements.txt
-
-
+**Need to change this intialisation setup** 2. setup virutal-environment, install requirements:
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
