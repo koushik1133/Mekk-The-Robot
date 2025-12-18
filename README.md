@@ -130,7 +130,7 @@
      pip install llama-cpp-python
      ```
 
-     Edit config.py two switch between local/cloud compute.
+     Edit config.py to switch between local/cloud compute.
 
 
 **Need to change this intialisation setup** 2. setup virutal-environment, install requirements:
