@@ -44,7 +44,7 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 
 			const connection = new PiCamera({
 				deviceUid: 'Mekk',
-				mqttHost: window.location.hostname,
+				mqttHost:  window.location.hostname,
 				mqttPath: '/mqtt',
 				mqttPort: 8443,
 				ipcMode: 'reliable',
@@ -93,8 +93,20 @@ function WebRTC({ piCameraRef, isConnected, setIsConnected,
 			}
 
 			connection.onMessage = (message: string) => {
-				setResponseMessage(message);
-				console.log(`Getting onMessage ${message}`);
+				const jsonObjects = message.split("\n");
+				if (jsonObjects !=null) {
+					jsonObjects.forEach(str => {
+					try {
+						if(str.trim() !="")
+						{							
+							setResponseMessage(str);
+							console.log(`Getting onMessage ${str}`);
+						}						
+					} catch (e) {
+						console.error("Error onMessage: ", str, e);
+					}
+					});
+				}				
 			}
 
 			connection.connect();

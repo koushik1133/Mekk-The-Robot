@@ -484,8 +484,9 @@ function DisplayNearestObject({ objectsFound, setObjectsFound, responseMessage,
           });
           
           setNearestObject(jsonObject.command.sort().join(", "));
+          setResponseMessage("")
         }
-        setResponseMessage("")
+        
       } catch (error) {
         console.error("Error parsing JSON:", error)
       }
@@ -561,8 +562,9 @@ function DisplayCommandBar({ userCommand, setUserCommand, setRobotLog,
             textLog: [...prevLog.textLog, 
                       `${new Date().toLocaleTimeString()} - ${jsonObject.command}`],
           }));
+           setResponseMessage("")
         }
-        setResponseMessage("")
+       
       } catch (error) {
         console.error("Error parsing JSON:", error)
       }
@@ -630,10 +632,10 @@ function DisplayManualAutonomous({ isConnected, sendCommand, setRobotLog, respon
       console.log("response string is empty")
     }
     else {
-
+      console.log("mode :"+ responseMessage)
       try {
         const jsonObject = JSON.parse(responseMessage)
-
+          
           if (jsonObject.type == "mode") {
 
             console.log(`Receive mode jsonObject: type: ${jsonObject.type} command: ${jsonObject.command}`)
@@ -669,30 +671,33 @@ function DisplayManualAutonomous({ isConnected, sendCommand, setRobotLog, respon
             onMouseEnter={() => setIsHovering(true)}
             onMouseLeave={() => setIsHovering(false)}
             onClick={() => {
-              isConnected ? 
-                (manualAutonomous ? 
-                  (() => {
-                    sendCommand(`{"type": "mode", "command": "autonomous"}`);
-                    setRobotLog((prevLog) => ({
-                      ...prevLog,
-                      textLog: [...prevLog.textLog, 
-                                `${new Date().toLocaleTimeString()} - Changing to autonomous exploration`],
-                    }));
-                  })()
-                  :
-                  (() => {
-                    sendCommand(`{"type": "mode", "command": "manual"}`);
-                    setRobotLog((prevLog) => ({
-                      ...prevLog,
-                      textLog: [...prevLog.textLog, 
-                                `${new Date().toLocaleTimeString()} - Changing to manual exploration`],
-                    }));
-                  })()
-                )
-              :
-              toast.error("Not connected to robot for exploration mode toggle")
-              console.log("Not connected for exploration mode toggle")
-            }}>
+                      if (!isConnected) {
+                        toast.error("Not connected to robot for exploration mode toggle");
+                        console.log("Not connected for exploration mode toggle");
+                        return;
+                      }
+
+                      if (manualAutonomous) {
+                        sendCommand(`{"type": "mode", "command": "autonomous"}`);
+                        setRobotLog(prevLog => ({
+                          ...prevLog,
+                          textLog: [
+                            ...prevLog.textLog,
+                            `${new Date().toLocaleTimeString()} - Changing to autonomous exploration`,
+                          ],
+                        }));
+                      } else {
+                        sendCommand(`{"type": "mode", "command": "manual"}`);
+                        setRobotLog(prevLog => ({
+                          ...prevLog,
+                          textLog: [
+                            ...prevLog.textLog,
+                            `${new Date().toLocaleTimeString()} - Changing to manual exploration`,
+                          ],
+                        }));
+                      }
+                    }}
+            >
       {isHovering ? "Change Mode?" : manualAutonomous ? "Manual Exploration" : "Autonomous Exploration"}
     </button>
   )
