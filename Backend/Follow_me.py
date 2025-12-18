@@ -5,6 +5,7 @@ from obj_detection_k import object_track
 from IpcClient import WebRTC
 from Face import EMOTION_MAP, RobotFace
 from robot_utils import speak
+from voice_listener import set_muted
 
 class RecurringPattern:
     """Detects if robot is stuck in a recurring movement pattern"""
@@ -31,20 +32,20 @@ class RecurringPattern:
         return False
 
 
-async def goToTarget( target:str, ipc:WebRTC, isFollow:bool, face):
-
+async def goToTarget( target:str, ipc:WebRTC, isFollow:bool, face, safeD,maxF):
+    set_muted(True)
     pattern = RecurringPattern()
     lost_count = 0
     # Configuration
-    SAFE_DISTANCE = 40  # cm - minimum safe distance from target
+    SAFE_DISTANCE = safeD  # cm - minimum safe distance from target
     DISTANCE_TOLERANCE = 10  # cm - tolerance range for safe distance
-    MAX_LOST_FRAMES = 5
+    MAX_LOST_FRAMES = maxF
 
     try:      
         while True:
             # Get target direction from camera (cpu heavy)
-            loop = asyncio.get_running_loop()
-            direction, _ = await loop.run_in_executor(None, object_track(target))
+            # loop = asyncio.get_running_loop()
+            direction, _ =  object_track(target)
             
             # Get distances from ultrasonic sensors
             distances = await sensor.get_all_distances()
@@ -70,7 +71,7 @@ async def goToTarget( target:str, ipc:WebRTC, isFollow:bool, face):
                     
                     # Slow rotation to search for target
                     motor.move_right()
-                    await asyncio.sleep(0.3)
+                    await asyncio.sleep(0.4)
                     motor.stop()
                     lost_count = 0
                 else:
@@ -113,7 +114,7 @@ async def goToTarget( target:str, ipc:WebRTC, isFollow:bool, face):
                 print("target on LEFT - turning left")
                 await ipc.send({"type":"log", "command":f"{target} on LEFT - turning left"})
                 motor.move_left()
-                await asyncio.sleep(0.6)
+                await asyncio.sleep(0.2)
                 motor.stop()
                 await pattern.add_movement(0)
                 await asyncio.sleep(0.05)
@@ -123,7 +124,7 @@ async def goToTarget( target:str, ipc:WebRTC, isFollow:bool, face):
                 print("target on RIGHT - turning right")
                 await ipc.send({"type":"log", "command":f"{target} on RIGHT - turning right"})
                 motor.move_right()
-                await asyncio.sleep(0.6)
+                await asyncio.sleep(0.2)
                 motor.stop()
                 await pattern.add_movement(1)
                 await asyncio.sleep(0.05)
@@ -153,12 +154,15 @@ async def goToTarget( target:str, ipc:WebRTC, isFollow:bool, face):
                 
                 # target at safe distance - stay put
                 else:
+                    await asyncio.sleep(0.3)
                     if not isFollow:
                         return 
                     print(f"MAINTAINING POSITION - distance: {front_distance}cm (safe zone)")
                     await speak(f"I am following you", face)
                     motor.stop()
                     await pattern.add_movement(-1)
+
+
                 
                 await asyncio.sleep(0.05)
             

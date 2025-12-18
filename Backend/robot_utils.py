@@ -212,7 +212,7 @@ async def ask_llm(user_text: str) -> Dict[str, Any]:
 # ================== Object Detection (async) ==================
 _detector_initialized = False
 _yolo_model = None
-
+model = camera.get_yolo()
 
 def _init_detector():
     global _detector_initialized, _yolo_model
@@ -236,8 +236,8 @@ def _get_objects_blocking() -> List[Dict[str, Any]]:
 
     try:
         frame = camera.get_frame()
-        results = _yolo_model(frame, verbose=False)
-
+        results = model(frame)
+         
         detected = []
         for r in results:
             for box in r.boxes:

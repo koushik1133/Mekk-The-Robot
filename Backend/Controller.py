@@ -2,6 +2,7 @@ import asyncio
 from enum import Enum
 from robot_utils import speak
 from IpcClient import WebRTC
+from voice_listener import set_muted
 
 class Medium(Enum):
     WEB = "web"
@@ -18,6 +19,7 @@ class ModeController:
     async def set_mode(self,ipc, mode:str, task, *args):     
         #To ensure serilized behaviour of mode changes
         async with self.mode_lock:
+            set_muted(False)
             if self.current_task and not self.current_task.done():
                 #terminates the task
                 #it only request the cancellation 
@@ -27,11 +29,8 @@ class ModeController:
                     await self.current_task
                 except asyncio.CancelledError:
                     print(f"{self.current_mode} mode cancelled")
-                    await ipc.send({"type":"log", "command":f"{self.current_mode} mode cancelled"})
-
 
                 print(f"Switched to {mode}")
-                await ipc.send({"type":"log", "command":f"Switched to {mode}"})
                 
             #switch/set mode
             self.current_mode = mode

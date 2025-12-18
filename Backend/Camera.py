@@ -3,14 +3,19 @@ import threading
 import subprocess
 import time
 import numpy as np
+from ultralytics import YOLO
 
 class CameraManager:
-    def __init__(self, src="/dev/video0", width=1280, height=720, fps=30, virt_cam="/dev/video8"):
+    #ls -l /dev/v4l/by-id/ (should choose lowest index video device)
+    CAMERA_PATH = "/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_33DA883F-video-index0"
+
+    def __init__(self, src=CAMERA_PATH, width=1280, height=720, fps=30, virt_cam="/dev/video8"):
         self.src = src
         self.width = width
         self.height = height
         self.fps = fps
         self.virt_cam = virt_cam
+        self.model = YOLO("yolov8n.pt")
 
         # --- OpenCV camera using V4L2 (owns the camera exclusively) ---
         self.cap = cv2.VideoCapture(self.src, cv2.CAP_V4L2)
@@ -70,6 +75,9 @@ class CameraManager:
     def get_frame(self):
         """Return the most recent frame."""
         return self.latest
+    
+    def get_yolo(self):
+        return self.model
 
     def stop(self):
         self._running = False
@@ -82,8 +90,9 @@ class CameraManager:
         except:
             pass
 
-camera = CameraManager() 
 
+#Need to move to the main
+camera = CameraManager() 
 
 # Test
 if __name__=="__main__":
@@ -106,6 +115,4 @@ if __name__=="__main__":
     finally:
         camera.stop()
         
-
-    
 

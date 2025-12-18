@@ -2,11 +2,9 @@ from ultralytics import YOLO
 from Camera import camera
 
 # Load YOLO model
-model = YOLO("yolov8n.pt")
+model = camera.get_yolo()
 
-
-
-def object_track(target_name):
+def object_track(target_name:str):
     """
     Returns:
       direction: 'left', 'center', 'right', or None
@@ -21,9 +19,9 @@ def object_track(target_name):
     for r in results:
         for box in r.boxes:
             cls = int(box.cls[0])
-            name = model.names[cls]
+            name:str = model.names[cls]
 
-            if name != target_name:
+            if name.casefold() != target_name.casefold():
                 continue
 
             x1, y1, x2, y2 = box.xyxy[0]
@@ -35,6 +33,7 @@ def object_track(target_name):
                 best_box = (x1, y1, x2, y2)
 
     if best_box is None:
+        print("returned nothjing")
         return None, None
 
     # find center of object
@@ -48,7 +47,7 @@ def object_track(target_name):
         direction = "right"
     else:
         direction = "center"
-
+    print("gotoTarget: direction")
     return direction, best_area
 
 

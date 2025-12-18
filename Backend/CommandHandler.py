@@ -8,9 +8,10 @@ from Controller import ModeController, MediumController, Medium
 from robot_utils import speak, ask_llm 
 from Face import EMOTION_MAP, RobotFace
 from IpcClient import WebRTC
-from voice_listener import get_voice_queue, set_last_bot_response
+from voice_listener import get_voice_queue, set_last_bot_response, set_muted
 
-FOLLOWUP_WINDOW = 10.0  # Match voice_listener
+   
+FOLLOWUP_WINDOW = 0  # Match voice_listener
 
 motor_queue = None
 ipc = None
@@ -77,13 +78,14 @@ async def web_cmd_listner():
             await motor_queue.put(msg)
         elif cmd_type == "mode":
             cmd = msg.get("command")
+            await ipc.send({"type": "mode", "command":cmd})
             if cmd == "autonomous":
-                await ipc.send({"type":"log", "command":f"Switched to {cmd}"})               
+               pass              
             elif cmd == "manual":
                 await mc.set_mode(ipc,cmd,Manual)
             else:
                 print("Unknown Mode requested")
-                await ipc.send({"type":"log", "command":"Unknown Mode requested"})
+                await ipc.send({"type":"log", "command":"Unknown Mode requested"})        
         elif cmd_type == "find":
             await handler(msg.get("command"))
         else:
@@ -121,6 +123,7 @@ async def voice_cmd_listner():
 
 async def handler(user_text:str):
         print("handler")
+        
      # Update face to thinking
         face.update_emotion(EMOTION_MAP.get("listening", 6))
         await asyncio.sleep(2)
@@ -149,7 +152,7 @@ async def handler(user_text:str):
 
             if act_cmd.get("follow"):
                 await ipc.send({"type":"log", "command":"Following Person"})
-                await mc.set_mode(ipc,"folloMe", goToTarget,"Person",ipc,True,face)
+                await mc.set_mode(ipc,"folloMe", goToTarget,"Person",ipc,True,face,40, 5)
                 
             elif targetObj:
                 print(f"Find: {targetObj}")
@@ -158,10 +161,10 @@ async def handler(user_text:str):
             elif  direct_motor_command:
                 await mc.set_mode(ipc,"manual",Manual)
                 await motor_queue.put({"type": "motor", "command":direct_motor_command})
-                
-                      
+
+                                    
             # Schedule sleeping face after followup window
-            asyncio.create_task(face.schedule_sleeping(FOLLOWUP_WINDOW))
+            #asyncio.create_task(face.schedule_sleeping(FOLLOWUP_WINDOW))
             
         except Exception as e:
             print(f"Error while Handling Command: {e}")

@@ -2,13 +2,14 @@ import MotorControl as motor
 import ObstaclePrediction as sensor
 import asyncio
 import queue
-#from robot_utils import get_objects_at
+from robot_utils import get_objects_at
 from typing import Dict
 from IpcClient import WebRTC
 from Follow_me import goToTarget
 from Face import EMOTION_MAP, RobotFace
 from robot_utils import speak
-
+from voice_listener import set_muted
+    
 class RecurringPattern:
 
     def __init__(self):       
@@ -149,10 +150,14 @@ async def findDirection(obj:str, ipc:WebRTC):
 
     for direction in directions:
         print(f"Scanning {direction}...")
-        objects = ""#await get_objects_at()
-        found, objList = await toObjList(objects,obj) 
-        
-        print("objects detected:", objList)
+        objects= None
+        #Max Frames
+        i=0
+        while objects is None and i<5:
+            objects = await get_objects_at()
+            found, objList = await toObjList(objects,obj) 
+            print("objects detected:", objList)
+            i +=1
         await ipc.send({"type":"objects", "command": objList})
 
         if found:
@@ -165,10 +170,10 @@ async def findDirection(obj:str, ipc:WebRTC):
         motor.stop()
     return False
   
-async def goToObject():
+async def goToObject(target:str,ipc:WebRTC):
+    set_muted(True)
     SAFETY_SIDE = 18     
     TARGET_DISTANCE = 50 
-
     while True:
         distances = await sensor.get_all_distances()
         front = distances["front"]
@@ -180,6 +185,7 @@ async def goToObject():
         if front != -1 and front <= TARGET_DISTANCE:
             print("Reached object")
             motor.stop()
+            set_muted(False)
             return
 
         # left wall too close
@@ -202,8 +208,13 @@ async def goToObject():
             motor.move_forward()
             await asyncio.sleep(0.25)
             motor.stop()
-
-
+        
+        objects = await get_objects_at()
+        if not await isObjDetected(objects,target):
+            findDirection(target,ipc)
+    
+   
+            
  
 async def findObject(targetObj: str, ipc:WebRTC, face: RobotFace):
     # motor.initialSetUp()
@@ -216,7 +227,7 @@ async def findObject(targetObj: str, ipc:WebRTC, face: RobotFace):
         await ipc.send({"type":"log", "command" : "Finding "+ targetObj})
         # Scan all 4 directions       
         if await findDirection(targetObj, ipc):
-             await goToTarget(targetObj, ipc, False, face)           
+             await goToObject(targetObj,ipc)           
              await ipc.send({"type":"log","command": targetObj +" found"})
              print("found: ", targetObj)
              await speak(f"I found {targetObj}", face)
